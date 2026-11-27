@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/auth/form-state";
+import { takePostSignupPath } from "@/lib/auth/post-auth-redirect";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { requireUser } from "@/lib/auth/session";
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -48,5 +50,7 @@ export async function createProfile(
     return { error: "Could not save your profile. Please try again.", values };
   }
 
-  redirect("/dashboard");
+  // Prefer an explicit ?next= (e.g. from an invite link), then one saved at sign-up.
+  const savedPath = await takePostSignupPath();
+  redirect(safeNextPath(readString(formData, "next")) ?? savedPath ?? "/dashboard");
 }

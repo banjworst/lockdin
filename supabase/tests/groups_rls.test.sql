@@ -7,6 +7,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(22);
 
 -- Arrange: Alice (will create a group), Bob (will join it), Carol (outsider).
+-- Rows are looked up by the test users' fixed ids, never by name, so leftover local
+-- data (e.g. from e2e runs) cannot interfere.
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'alice@test.dev'),
   ('b0000000-0000-0000-0000-000000000002', 'bob@test.dev'),
@@ -75,7 +77,7 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.group_members (group_id, user_id)
-     select id, 'c0000000-0000-0000-0000-000000000003' from public.groups where name = 'Cert Crew' $$,
+     select id, 'c0000000-0000-0000-0000-000000000003' from public.groups where owner_id = 'a0000000-0000-0000-0000-000000000001' $$,
   '42501',
   null,
   'members cannot be added directly by clients (invites come in step 4)'
@@ -84,7 +86,7 @@ select throws_ok(
 -- Bob joins (simulating the step 4 invite flow).
 reset role;
 insert into public.group_members (group_id, user_id)
-select id, 'b0000000-0000-0000-0000-000000000002' from public.groups where name = 'Cert Crew';
+select id, 'b0000000-0000-0000-0000-000000000002' from public.groups where owner_id = 'a0000000-0000-0000-0000-000000000001';
 set local role authenticated;
 
 -- ---- What members and outsiders can see ------------------------------------
@@ -185,11 +187,11 @@ with new_users as (
 insert into public.group_members (group_id, user_id)
 select g.id, p.id
 from public.groups g, new_profiles p
-where g.name = 'Cert Crew 2026' and p.username <> 'filler25';
+where g.owner_id = 'a0000000-0000-0000-0000-000000000001' and p.username <> 'filler25';
 
 select results_eq(
   $$ select count(*)::int from public.group_members m
-     join public.groups g on g.id = m.group_id where g.name = 'Cert Crew 2026' $$,
+     join public.groups g on g.id = m.group_id where g.owner_id = 'a0000000-0000-0000-0000-000000000001' $$,
   $$ values (25) $$,
   'a group can hold 25 members'
 );
@@ -197,8 +199,8 @@ select results_eq(
 select throws_ok(
   $$ insert into public.group_members (group_id, user_id)
      select g.id, p.id from public.groups g, public.profiles p
-     where g.name = 'Cert Crew 2026' and p.username = 'filler25' $$,
-  '23514',
+     where g.owner_id = 'a0000000-0000-0000-0000-000000000001' and p.username = 'filler25' $$,
+  'LDFUL',
   'Group is full (25 members max)',
   'a 26th member is rejected'
 );

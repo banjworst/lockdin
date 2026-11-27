@@ -32,6 +32,7 @@ const COPY: Record<AuthMode, { submit: string; pending: string; switchText: stri
 // Errors that other pages send here through the URL, e.g. a failed email link.
 const URL_ERRORS: Record<string, string> = {
   confirm_failed: "That confirmation link is invalid or has expired. Log in or sign up again.",
+  session_expired: "Your session ended because that account no longer exists. Log in or create an account.",
 };
 
 const INITIAL_STATE: AuthFormState = {};
@@ -49,14 +50,15 @@ export function AuthForm({ mode }: AuthFormProps): ReactElement {
   const searchParams = useSearchParams();
   const copy = COPY[mode];
   const urlError = URL_ERRORS[searchParams.get("error") ?? ""];
+  // Keep ?next= (e.g. an invite link) when switching between log in and sign up.
+  const nextParam = searchParams.get("next") ?? "";
+  const switchHref = nextParam ? `${copy.switchHref}?next=${encodeURIComponent(nextParam)}` : copy.switchHref;
 
   return (
     // React resets the form after each submit; keep the checklist in step with the empty input.
     <form action={formAction} onReset={() => setPassword("")} className="flex flex-col gap-4">
       <FormAlert message={state.error ?? urlError} />
-      {mode === "login" ? (
-        <input type="hidden" name="next" value={searchParams.get("next") ?? ""} />
-      ) : null}
+      <input type="hidden" name="next" value={nextParam} />
       <TextField
         name="email"
         label="Email"
@@ -84,7 +86,7 @@ export function AuthForm({ mode }: AuthFormProps): ReactElement {
       </SubmitButton>
       <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
         {copy.switchText}{" "}
-        <Link href={copy.switchHref} className="font-medium text-zinc-900 underline dark:text-zinc-100">
+        <Link href={switchHref} className="font-medium text-zinc-900 underline dark:text-zinc-100">
           {copy.switchLink}
         </Link>
       </p>

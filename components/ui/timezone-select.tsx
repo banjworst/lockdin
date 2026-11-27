@@ -18,10 +18,15 @@ function getServerTimezone(): null {
 }
 
 interface TimezoneSelectProps {
-  /** Value to restore after a failed submit; otherwise the device timezone is used. */
+  /** Value to restore after a failed submit. */
   defaultValue?: string;
+  /** Preferred starting value, e.g. the user's own timezone. Falls back to the device's. */
+  initialTimezone?: string;
+  hint?: string;
   error?: string;
 }
+
+const DEFAULT_HINT = "Set from your device. Change it if it is wrong.";
 
 /**
  * Timezone picker that defaults to the device's timezone.
@@ -29,9 +34,14 @@ interface TimezoneSelectProps {
  * and the browser fills in the real list. useSyncExternalStore does this without a
  * hydration mismatch.
  */
-export function TimezoneSelect({ defaultValue, error }: TimezoneSelectProps): ReactElement {
+export function TimezoneSelect({
+  defaultValue,
+  initialTimezone,
+  hint = DEFAULT_HINT,
+  error,
+}: TimezoneSelectProps): ReactElement {
   const deviceTimezone = useSyncExternalStore(subscribeNoop, getDeviceTimezone, getServerTimezone);
-  const selected = defaultValue || deviceTimezone;
+  const selected = defaultValue || initialTimezone || deviceTimezone;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -60,7 +70,7 @@ export function TimezoneSelect({ defaultValue, error }: TimezoneSelectProps): Re
               ))}
             </optgroup>
             <optgroup label="Other timezones">
-              {otherTimezones(Intl.supportedValuesOf("timeZone"), deviceTimezone).map((zone) => (
+              {otherTimezones(Intl.supportedValuesOf("timeZone"), selected ?? deviceTimezone).map((zone) => (
                 <option key={zone} value={zone}>
                   {zone.replaceAll("_", " ")}
                 </option>
@@ -77,7 +87,7 @@ export function TimezoneSelect({ defaultValue, error }: TimezoneSelectProps): Re
         </p>
       ) : (
         <p id="timezone-hint" className="text-sm text-zinc-500">
-          Set from your device. Change it if it is wrong.
+          {hint}
         </p>
       )}
     </div>

@@ -6,15 +6,21 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validation/profile";
-import { TimezoneSelect } from "./timezone-select";
+import { TimezoneSelect } from "@/components/ui/timezone-select";
 
 const INITIAL_STATE: ProfileFormState = {};
 
-export function ProfileForm(): ReactElement {
+interface ProfileFormProps {
+  /** Where to go after saving, e.g. back to an invite link. */
+  nextPath?: string;
+}
+
+export function ProfileForm({ nextPath }: ProfileFormProps): ReactElement {
   const [state, formAction, isPending] = useActionState(createProfile, INITIAL_STATE);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       <FormAlert message={state.error} />
       <TextField
         name="username"

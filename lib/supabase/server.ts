@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getSupabaseEnv } from "./env";
@@ -8,14 +9,14 @@ import { getSupabaseEnv } from "./env";
  * Supabase client for Server Components, Server Functions, and Route Handlers.
  * Create a new one per request; never share it across requests.
  */
-export async function createClient(): Promise<SupabaseClient> {
+export async function createClient(): Promise<SupabaseClient<Database>> {
   // Supabase compares token expiry with Date.now(). Next.js forbids current-time reads
   // while prerendering (even when cookies are available), so wait for a real request.
   await connection();
   const cookieStore = await cookies();
   const { url, publishableKey } = getSupabaseEnv();
 
-  return createServerClient(url, publishableKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

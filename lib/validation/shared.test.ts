@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { readString, toResult } from "./shared";
+import { isUuid, readString, toResult } from "./shared";
 
 describe("readString", () => {
   test("returns a text field's value", () => {
@@ -29,4 +29,18 @@ describe("toResult", () => {
   test("is invalid when any error exists", () => {
     expect(toResult({ a: 1 }, { a: "bad" })).toEqual({ isValid: false, fieldErrors: { a: "bad" } });
   });
+});
+
+describe("isUuid", () => {
+  test("accepts a UUID in either case", () => {
+    expect(isUuid("99999999-0000-0000-0000-000000000001")).toBe(true);
+    expect(isUuid("A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D")).toBe(true);
+  });
+
+  test.each(["", "not-a-uuid", "99999999-0000-0000-0000-00000000000", "'; drop table groups;--"])(
+    "rejects %j",
+    (value) => {
+      expect(isUuid(value)).toBe(false);
+    },
+  );
 });

@@ -7,7 +7,8 @@ const SIGNED_IN_HOME = "/dashboard";
 
 // Pages anyone can open without signing in.
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/check-email"]);
-const PUBLIC_PREFIXES = ["/auth/"];
+// /join/ is public so invite links can greet signed-out visitors with sign-up/log-in.
+const PUBLIC_PREFIXES = ["/auth/", "/join/"];
 // Pages that make no sense once signed in.
 const SIGNED_OUT_ONLY_PATHS = new Set(["/login", "/signup"]);
 

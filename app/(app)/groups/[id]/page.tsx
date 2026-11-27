@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactElement } from "react";
+import { AdminTools } from "@/components/groups/admin-tools";
+import { MemberList } from "@/components/groups/member-list";
+import { InlineAction } from "@/components/ui/inline-action";
+import { requireProfile } from "@/lib/auth/session";
+import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
+import { leaveOutcome, type LeaveOutcome } from "@/lib/groups/leave-outcome";
+import { getGroupDetail, type AdminHandoffNotice } from "@/lib/groups/queries";
+import { timezoneLabel } from "@/lib/timezones";
+import { isUuid } from "@/lib/validation/shared";
+import { deleteGroup, dismissAdminNotice, leaveGroup } from "./actions";
+
+export const metadata: Metadata = { title: "Group · LockdIn" };
+
+export default function GroupPage({ params }: PageProps<"/groups/[id]">): ReactElement {
+  return (
+    <>
+      <Link href="/groups" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+        ← All groups
+      </Link>
+      {/* The URL's id is only known per request, so this renders behind a boundary. */}
+      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+        <GroupContent params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function GroupContent({ params }: { params: Promise<{ id: string }> }): Promise<ReactElement> {
+  const { id } = await params;
+  const { user } = await requireProfile();
+  // Non-members get the same 404 as a group that does not exist, so nothing leaks.
+  const group = isUuid(id) ? await getGroupDetail(id, user.id) : null;
+  if (!group) {
+    notFound();
+  }
+  const isAdmin = group.myRole === "admin";
+
+  return (
+    <>
+      {group.adminNotice ? <AdminNoticeBanner groupId={group.id} notice={group.adminNotice} /> : null}
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{group.name}</h1>
+        {group.description ? <p className="text-zinc-600 dark:text-zinc-400">{group.description}</p> : null}
+        <p className="text-sm text-zinc-500">
+          {group.members.length}/{MAX_GROUP_MEMBERS} members · Weeks reset Monday at midnight,{" "}
+          {timezoneLabel(group.timezone)}
+        </p>
+      </header>
+
+      <section aria-labelledby="members-heading" className="flex flex-col gap-3">
+        <h2 id="members-heading" className="font-semibold">
+          Members
+        </h2>
+        <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
+      </section>
+
+      {isAdmin ? <AdminTools groupId={group.id} memberCount={group.members.length} /> : null}
+
+      <section className="flex flex-wrap gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <InlineAction
+          action={leaveGroup}
+          fields={{ groupId: group.id }}
+          label="Leave group"
+          confirmLabel={leaveConfirmLabel(leaveOutcome(group.members, user.id))}
+          pendingLabel="Leaving…"
+          tone="danger"
+        />
+        {isAdmin ? (
+          <InlineAction
+            action={deleteGroup}
+            fields={{ groupId: group.id }}
+            label="Delete group"
+            confirmLabel="Delete for everyone"
+            pendingLabel="Deleting…"
+            tone="danger"
+          />
+        ) : null}
+      </section>
+    </>
+  );
+}
+
+function leaveConfirmLabel(outcome: LeaveOutcome): string {
+  switch (outcome.kind) {
+    case "deletes-group":
+      return "Leave (you're the last member, so the group is deleted)";
+    case "hands-off":
+      return `Leave (${outcome.nextAdminName} becomes admin)`;
+    case "simple":
+      return "Leave";
+  }
+}
+
+function AdminNoticeBanner({ groupId, notice }: { groupId: string; notice: AdminHandoffNotice }): ReactElement {
+  const reason = notice.fromName ? `${notice.fromName} left the group` : "The previous admin deleted their account";
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p>
+        <span className="font-medium">You&apos;re now an admin of this group.</span> {reason}, and you were the
+        longest-standing member.
+      </p>
+      <InlineAction action={dismissAdminNotice} fields={{ groupId }} label="Got it" pendingLabel="…" />
+    </div>
+  );
+}

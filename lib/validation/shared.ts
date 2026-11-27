@@ -16,3 +16,10 @@ export function toResult<T>(value: T, fieldErrors: FieldErrors<T>): ValidationRe
     ? { isValid: true, value }
     : { isValid: false, fieldErrors };
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True for a UUID string, e.g. ids passed back from forms or URLs. */
+export function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}

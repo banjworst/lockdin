@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
+import { signOut } from "@/app/(auth)/actions";
 import { ProfileForm } from "@/components/onboarding/profile-form";
-import { getProfile, requireUser } from "@/lib/auth/session";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
+import { getProfile, requireExistingAccount, requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Set up your profile · LockdIn" };
 
-export default function OnboardingPage(): ReactElement {
+export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">): ReactElement {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
@@ -14,21 +16,39 @@ export default function OnboardingPage(): ReactElement {
         <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
           Only people who share a group with you can see this.
         </p>
-        {/* Reads the session, so it renders per request behind a Suspense boundary. */}
+        {/* Reads the session and URL, so it renders per request behind a Suspense boundary. */}
         <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-          <OnboardingGate />
+          <OnboardingGate searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-/** Shows the form only to signed-in users who do not have a profile yet. */
-async function OnboardingGate(): Promise<ReactElement> {
+interface OnboardingGateProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/** Shows the form only to signed-in users whose account exists and has no profile yet. */
+async function OnboardingGate({ searchParams }: OnboardingGateProps): Promise<ReactElement> {
+  const rawNext = (await searchParams).next;
+  const nextPath = safeNextPath(typeof rawNext === "string" ? rawNext : null) ?? undefined;
   const user = await requireUser();
   const profile = await getProfile(user.id);
   if (profile) {
-    redirect("/dashboard");
+    redirect(nextPath ?? "/dashboard");
   }
-  return <ProfileForm />;
+  await requireExistingAccount();
+
+  return (
+    <>
+      <ProfileForm nextPath={nextPath} />
+      <form action={signOut} className="mt-6 text-center text-sm text-zinc-500">
+        {user.email ? <>Signed in as {user.email}. </> : null}
+        <button type="submit" className="font-medium text-zinc-900 underline dark:text-zinc-100">
+          Not you? Sign out
+        </button>
+      </form>
+    </>
+  );
 }

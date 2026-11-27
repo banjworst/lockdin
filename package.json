@@ -13,7 +13,9 @@
     "test:e2e": "playwright test",
     "test:db": "supabase test db",
     "db:push": "supabase db push --remote",
-    "test:e2e:live": "E2E_BASE_URL=https://lockdin-nu.vercel.app playwright test"
+    "test:e2e:live": "E2E_BASE_URL=https://lockdin-nu.vercel.app playwright test",
+    "db:types": "supabase gen types typescript --schema public > lib/supabase/database.types.ts",
+    "test:e2e:flows": "playwright test --config playwright.flows.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -1,0 +1,205 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import type { FormState } from "@/lib/auth/form-state";
+import { requireProfile } from "@/lib/auth/session";
+import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups/action-helpers";
+import { createClient } from "@/lib/supabase/server";
+import { validateInviteUsername } from "@/lib/validation/group";
+import { readString } from "@/lib/validation/shared";
+
+// Actions on a single group. Each checks the user; row-level security and the
+// database functions decide whether that user is allowed (e.g. admin-only actions).
+
+export type InviteState = FormState<"username">;
+
+export async function inviteByUsername(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  const rawUsername = readString(formData, "username");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+  const result = validateInviteUsername(rawUsername);
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors, values: { username: rawUsername } };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("invite_to_group", {
+    p_group_id: groupId,
+    p_username: result.value.username,
+  });
+  if (error) {
+    return { ...errorState("Invite failed", error), values: { username: rawUsername } };
+  }
+  refresh();
+  return { notice: `Invite sent to @${result.value.username}.` };
+}
+
+export async function cancelInvite(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const inviteId = readUuid(formData, "inviteId");
+  if (!inviteId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("group_invites").delete().eq("id", inviteId).select("id");
+  if (error) {
+    return errorState("Cancelling invite failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  refresh();
+  return {};
+}
+
+export async function resetInviteLink(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_group_invite_link", { p_group_id: groupId });
+  if (error) {
+    return errorState("Resetting invite link failed", error);
+  }
+  refresh();
+  return {};
+}
+
+export async function disableInviteLink(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("group_invite_links")
+    .delete()
+    .eq("group_id", groupId)
+    .select("group_id");
+  if (error) {
+    return errorState("Turning off invite link failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  refresh();
+  return {};
+}
+
+export async function setMemberRole(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  const userId = readUuid(formData, "userId");
+  const role = readString(formData, "role");
+  if (!groupId || !userId || (role !== "admin" && role !== "member")) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("group_members")
+    .update({ role })
+    .eq("group_id", groupId)
+    .eq("user_id", userId)
+    .select("user_id");
+  if (error) {
+    return errorState("Changing role failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  refresh();
+  return {};
+}
+
+export async function removeMember(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user } = await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  const userId = readUuid(formData, "userId");
+  if (!groupId || !userId || userId === user.id) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("group_members")
+    .delete()
+    .eq("group_id", groupId)
+    .eq("user_id", userId)
+    .select("user_id");
+  if (error) {
+    return errorState("Removing member failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  refresh();
+  return {};
+}
+
+export async function leaveGroup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user } = await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("group_members")
+    .delete()
+    .eq("group_id", groupId)
+    .eq("user_id", user.id)
+    .select("user_id");
+  if (error) {
+    return errorState("Leaving group failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  redirect("/groups");
+}
+
+export async function deleteGroup(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("groups").delete().eq("id", groupId).select("id");
+  if (error) {
+    return errorState("Deleting group failed", error);
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  redirect("/groups");
+}
+
+export async function dismissAdminNotice(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("dismiss_admin_handoff_notice", { p_group_id: groupId });
+  if (error) {
+    return errorState("Dismissing notice failed", error);
+  }
+  refresh();
+  return {};
+}

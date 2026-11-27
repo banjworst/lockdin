@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
+import { rememberPostSignupPath } from "@/lib/auth/post-auth-redirect";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { describeError } from "@/lib/errors";
 import type { FormState } from "@/lib/auth/form-state";
@@ -59,6 +60,8 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     return { error: friendlyAuthError(error), values: { email: result.value.email } };
   }
 
+  // Come back to e.g. an invite link once onboarding is done, even via the email link.
+  await rememberPostSignupPath(readString(formData, "next"));
   // With email confirmation turned off in Supabase, sign-up returns a session right away.
   redirect(data.session ? "/onboarding" : "/check-email");
 }
