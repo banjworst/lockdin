@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(25);
 
 -- Arrange: Alice (will create a group), Bob (will join it), Carol (outsider).
 -- Rows are looked up by the test users' fixed ids, never by name, so leftover local
@@ -129,6 +129,11 @@ select is_empty(
 );
 
 select is_empty(
+  $$ update public.groups set description = 'Bob was here', timezone = 'UTC' returning id $$,
+  'a regular member cannot change the description or timezone'
+);
+
+select is_empty(
   $$ update public.group_members set role = 'admin'
      where user_id = 'b0000000-0000-0000-0000-000000000002' returning user_id $$,
   'a regular member cannot make themselves admin'
@@ -153,6 +158,20 @@ select results_eq(
   $$ update public.groups set name = 'Cert Crew 2026' returning name $$,
   $$ values ('Cert Crew 2026'::text) $$,
   'an admin can rename the group'
+);
+
+select results_eq(
+  $$ update public.groups set description = 'Exam on March 3', timezone = 'America/Denver'
+     returning description, timezone $$,
+  $$ values ('Exam on March 3'::text, 'America/Denver'::text) $$,
+  'an admin can change the description and timezone'
+);
+
+select throws_ok(
+  $$ update public.groups set timezone = 'Mars/Olympus' $$,
+  '22023',
+  null,
+  'an admin cannot set an unknown timezone'
 );
 
 select throws_ok(

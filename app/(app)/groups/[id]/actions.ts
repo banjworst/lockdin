@@ -6,13 +6,47 @@ import type { FormState } from "@/lib/auth/form-state";
 import { requireProfile } from "@/lib/auth/session";
 import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups/action-helpers";
 import { createClient } from "@/lib/supabase/server";
-import { validateInviteUsername } from "@/lib/validation/group";
+import { validateGroup, validateInviteUsername } from "@/lib/validation/group";
 import { readString } from "@/lib/validation/shared";
 
 // Actions on a single group. Each checks the user; row-level security and the
 // database functions decide whether that user is allowed (e.g. admin-only actions).
 
 export type InviteState = FormState<"username">;
+export type UpdateGroupState = FormState<"name" | "description" | "timezone">;
+
+export async function updateGroup(_prev: UpdateGroupState, formData: FormData): Promise<UpdateGroupState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+  const values = {
+    name: readString(formData, "name"),
+    description: readString(formData, "description"),
+    timezone: readString(formData, "timezone"),
+  };
+  const result = validateGroup(values);
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors, values };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("groups")
+    .update(result.value)
+    .eq("id", groupId)
+    .select("id");
+  if (error) {
+    return { ...errorState("Updating group failed", error), values };
+  }
+  // Row-level security returns no rows when the caller is not an admin.
+  if (data.length === 0) {
+    return { ...NOT_ALLOWED, values };
+  }
+  refresh();
+  return { notice: "Group updated." };
+}
 
 export async function inviteByUsername(_prev: InviteState, formData: FormData): Promise<InviteState> {
   await requireProfile();

@@ -42,6 +42,43 @@ test.describe("groups", () => {
     await expect(ana.page.getByText("Waiting to accept")).toHaveCount(0);
   });
 
+  test("an admin can edit the group; regular members cannot", async ({ browser }) => {
+    const ana = await createUser(browser, "ana", "Ana");
+    const ben = await createUser(browser, "ben", "Ben");
+    const groupPath = await createGroup(ana, "Draft Name");
+
+    await ana.page.getByRole("button", { name: "Edit group" }).click();
+    await ana.page.getByLabel("Group name").fill("Final Name");
+    await ana.page.getByLabel(/Description/).fill("Half marathon in April");
+    await ana.page.getByLabel("Timezone").selectOption("America/Los_Angeles");
+    await ana.page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(ana.page.getByRole("status").filter({ hasText: "Group updated." })).toBeVisible();
+    await expect(ana.page.getByRole("heading", { name: "Final Name" })).toBeVisible();
+    await expect(ana.page.getByText("Half marathon in April")).toBeVisible();
+    await expect(ana.page.getByText("Weeks reset Monday at midnight, Pacific Time")).toBeVisible();
+
+    await ana.page.getByLabel("Invite by username").fill(ben.username);
+    await ana.page.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(ana.page.getByRole("status").filter({ hasText: "Invite sent" })).toBeVisible();
+    await ben.page.goto("/groups");
+    await ben.page.getByRole("button", { name: "Accept" }).click();
+    await expect(ben.page).toHaveURL(new RegExp(`${groupPath}$`));
+    await expect(ben.page.getByRole("button", { name: "Edit group" })).toHaveCount(0);
+  });
+
+  test("an admin sees a clear error for an invalid edit", async ({ browser }) => {
+    const ana = await createUser(browser, "ana", "Ana");
+    await createGroup(ana, "Keep Me");
+
+    await ana.page.getByRole("button", { name: "Edit group" }).click();
+    await ana.page.getByLabel("Group name").fill("   ");
+    await ana.page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(ana.page.getByText("Enter a group name.")).toBeVisible();
+    await expect(ana.page.getByRole("heading", { name: "Keep Me" })).toBeVisible();
+  });
+
   test("inviting a username that does not exist shows a clear error", async ({ browser }) => {
     const ana = await createUser(browser, "ana", "Ana");
     await createGroup(ana, "Solo");

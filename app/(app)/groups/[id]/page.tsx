@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { AdminTools } from "@/components/groups/admin-tools";
+import { EditGroupForm } from "@/components/groups/edit-group-form";
 import { MemberList } from "@/components/groups/member-list";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
@@ -50,6 +51,11 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
           {timezoneLabel(group.timezone)}
         </p>
       </header>
+      {isAdmin ? (
+        <EditGroupForm
+          group={{ id: group.id, name: group.name, description: group.description, timezone: group.timezone }}
+        />
+      ) : null}
 
       <section aria-labelledby="members-heading" className="flex flex-col gap-3">
         <h2 id="members-heading" className="font-semibold">
