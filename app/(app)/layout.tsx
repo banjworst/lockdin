@@ -14,6 +14,9 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
           <Link href="/dashboard" className="font-bold tracking-tight">
             LockdIn
           </Link>
+          <Link href="/goals" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+            Goals
+          </Link>
           <Link href="/groups" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
             Groups
           </Link>

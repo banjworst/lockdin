@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectFresh } from "@/lib/actions/navigate-fresh";
 import type { FormState } from "@/lib/auth/form-state";
 import { requireProfile } from "@/lib/auth/session";
 import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups/action-helpers";
@@ -32,7 +32,7 @@ export async function createGroup(_prev: CreateGroupState, formData: FormData): 
   if (error) {
     return { ...errorState("Group creation failed", error), values };
   }
-  redirect(`/groups/${data.id}`);
+  redirectFresh(`/groups/${data.id}`);
 }
 
 export async function acceptInvite(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -47,7 +47,7 @@ export async function acceptInvite(_prev: FormState, formData: FormData): Promis
   if (error) {
     return errorState("Accepting invite failed", error);
   }
-  redirect(`/groups/${groupId}`);
+  redirectFresh(`/groups/${groupId}`);
 }
 
 export async function declineInvite(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -81,5 +81,5 @@ export async function joinWithLink(_prev: FormState, formData: FormData): Promis
   if (error) {
     return errorState("Joining with link failed", error);
   }
-  redirect(`/groups/${groupId}`);
+  redirectFresh(`/groups/${groupId}`);
 }

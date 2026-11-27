@@ -31,6 +31,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"goal_groups": {
+                  Row: {
+                    "created_at": string,"goal_id": string,"group_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"goal_id": string,"group_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"goal_id"?: string,"group_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goal_groups_goal_id_fkey"
+      columns: ["goal_id"]
+isOneToOne: false
+      referencedRelation: "goals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goal_groups_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"goals": {
+                  Row: {
+                    "created_at": string,"deadline": string | null,"id": string,"target_hours": number | null,"title": string,"updated_at": string,"user_id": string,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deadline"?: string | null,"id"?: string,"target_hours"?: number | null,"title": string,"updated_at"?: string,"user_id"?: string,"visibility"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"deadline"?: string | null,"id"?: string,"target_hours"?: number | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"group_invite_links": {
                   Row: {
                     "created_at": string,"created_by": string,"expires_at": string,"group_id": string,"token": string
@@ -184,6 +230,9 @@ isOneToOne: false
                            },
 "reset_group_invite_link":
 { Args: { "p_group_id": string }; Returns: string
+                           },
+"save_goal":
+{ Args: { "p_deadline"?: string,"p_goal_id"?: string,"p_group_ids": (string)[],"p_target_hours"?: number,"p_title": string,"p_visibility": string }; Returns: string
                            }
           }
           Enums: {

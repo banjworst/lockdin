@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
+import { GoalCard } from "@/components/goals/goal-card";
+import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
+import { listMyGoals } from "@/lib/goals/queries";
 import { timezoneLabel } from "@/lib/timezones";
 
 export const metadata: Metadata = { title: "Dashboard · LockdIn" };
@@ -14,9 +17,10 @@ export default function DashboardPage(): ReactElement {
   );
 }
 
-/** Placeholder until goals and the timer exist (steps 5 and 6). */
+/** Goals at a glance. The timer arrives in build step 6. */
 async function DashboardContent(): Promise<ReactElement> {
-  const { profile } = await requireProfile();
+  const { user, profile } = await requireProfile();
+  const goals = await listMyGoals(user.id);
 
   return (
     <>
@@ -26,13 +30,31 @@ async function DashboardContent(): Promise<ReactElement> {
           @{profile.username} · {timezoneLabel(profile.timezone)}
         </p>
       </header>
-      <p className="text-zinc-600 dark:text-zinc-400">
-        Your goals and timer will show up here. For now, start a{" "}
-        <Link href="/groups" className="font-medium text-zinc-900 underline dark:text-zinc-100">
-          group
-        </Link>
-        .
-      </p>
+      <section aria-labelledby="dashboard-goals" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="dashboard-goals" className="font-semibold">
+            Your goals
+          </h2>
+          <Link href="/goals/new" className={buttonClass("secondary", "sm")}>
+            New goal
+          </Link>
+        </div>
+        {goals.length === 0 ? (
+          <p className="text-zinc-600 dark:text-zinc-400">
+            Start by adding a goal, then share it with a{" "}
+            <Link href="/groups" className="font-medium text-zinc-900 underline dark:text-zinc-100">
+              group
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {goals.map((goal) => (
+              <GoalCard key={goal.id} goal={goal} href={`/goals/${goal.id}`} />
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

@@ -98,3 +98,14 @@ export async function createGroup(user: TestUser, name: string): Promise<string>
   await expect(user.page.getByRole("heading", { name })).toBeVisible();
   return new URL(user.page.url()).pathname;
 }
+
+/** Invites a user by username from the admin's group page and has them accept. */
+export async function inviteAndAccept(admin: TestUser, invitee: TestUser, groupPath: string): Promise<void> {
+  await admin.page.goto(groupPath);
+  await admin.page.getByLabel("Invite by username").fill(invitee.username);
+  await admin.page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(admin.page.getByRole("status").filter({ hasText: "Invite sent" })).toBeVisible();
+  await invitee.page.goto("/groups");
+  await invitee.page.getByRole("button", { name: "Accept" }).click();
+  await expect(invitee.page).toHaveURL(new RegExp(`${groupPath}$`));
+}

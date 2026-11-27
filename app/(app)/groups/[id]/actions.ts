@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectFresh } from "@/lib/actions/navigate-fresh";
 import type { FormState } from "@/lib/auth/form-state";
 import { requireProfile } from "@/lib/auth/session";
 import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups/action-helpers";
@@ -201,7 +201,7 @@ export async function leaveGroup(_prev: FormState, formData: FormData): Promise<
   if (data.length === 0) {
     return NOT_ALLOWED;
   }
-  redirect("/groups");
+  redirectFresh("/groups");
 }
 
 export async function deleteGroup(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -219,7 +219,7 @@ export async function deleteGroup(_prev: FormState, formData: FormData): Promise
   if (data.length === 0) {
     return NOT_ALLOWED;
   }
-  redirect("/groups");
+  redirectFresh("/groups");
 }
 
 export async function dismissAdminNotice(_prev: FormState, formData: FormData): Promise<FormState> {
