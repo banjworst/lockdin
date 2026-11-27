@@ -188,7 +188,7 @@ Nothing about a person is visible until two users are connected, either by shari
 
 | Topic | Decision |
 | --- | --- |
-| Week reset | Monday to Sunday, in the user's timezone |
+| Week reset | Monday to Sunday. Group leaderboards use the group's timezone; personal views use the user's own timezone |
 | Timezone | Defaults to device setting; any timezone selectable |
 | Time integrity | Light touch: auto-stop, edited markers, proof photos, and focus score instead of strict policing |
 | Strict mode | Solo users can enable it for their own goals; group admins can require it for that group's goals only |
