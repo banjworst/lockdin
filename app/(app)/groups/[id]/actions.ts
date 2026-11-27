@@ -6,6 +6,9 @@ import type { FormState } from "@/lib/auth/form-state";
 import { requireProfile } from "@/lib/auth/session";
 import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups/action-helpers";
 import { createClient } from "@/lib/supabase/server";
+import { describeError } from "@/lib/errors";
+import { goalErrorMessage } from "@/lib/goals/errors";
+import { validateGoalDetails } from "@/lib/validation/goal";
 import { validateGroup, validateInviteUsername } from "@/lib/validation/group";
 import { readString } from "@/lib/validation/shared";
 
@@ -13,7 +16,66 @@ import { readString } from "@/lib/validation/shared";
 // database functions decide whether that user is allowed (e.g. admin-only actions).
 
 export type InviteState = FormState<"username">;
-export type UpdateGroupState = FormState<"name" | "description" | "timezone">;
+export type CommonGoalState = FormState<"title" | "targetHours" | "deadline">;
+
+/** Sets or edits the group's common goal (admins only; the database checks). */
+export async function saveCommonGoal(_prev: CommonGoalState, formData: FormData): Promise<CommonGoalState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  if (!groupId) {
+    return INVALID_REQUEST;
+  }
+  const values = {
+    title: readString(formData, "title"),
+    targetHours: readString(formData, "targetHours"),
+    deadline: readString(formData, "deadline"),
+  };
+  const result = validateGoalDetails(values);
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors, values };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_group_goal", {
+    p_group_id: groupId,
+    p_title: result.value.title,
+    p_target_hours: result.value.targetHours ?? undefined,
+    p_deadline: result.value.deadline ?? undefined,
+  });
+  if (error) {
+    return { ...errorState("Saving common goal failed", error), values };
+  }
+  refresh();
+  return { notice: "Common goal saved." };
+}
+
+export async function deleteCommonGoal(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireProfile();
+  const groupId = readUuid(formData, "groupId");
+  const goalId = readUuid(formData, "goalId");
+  if (!groupId || !goalId) {
+    return INVALID_REQUEST;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("goals")
+    .delete()
+    .eq("id", goalId)
+    .eq("group_id", groupId)
+    .select("id");
+  if (error) {
+    console.error(`Removing common goal failed: ${describeError(error)}`);
+    return { error: goalErrorMessage(error.code) };
+  }
+  if (data.length === 0) {
+    return NOT_ALLOWED;
+  }
+  refresh();
+  return {};
+}
+
+export type UpdateGroupState = FormState<"name" | "description" | "timezone" | "goalMode">;
 
 export async function updateGroup(_prev: UpdateGroupState, formData: FormData): Promise<UpdateGroupState> {
   await requireProfile();
@@ -25,6 +87,7 @@ export async function updateGroup(_prev: UpdateGroupState, formData: FormData): 
     name: readString(formData, "name"),
     description: readString(formData, "description"),
     timezone: readString(formData, "timezone"),
+    goalMode: readString(formData, "goalMode"),
   };
   const result = validateGroup(values);
   if (!result.isValid) {
@@ -32,9 +95,10 @@ export async function updateGroup(_prev: UpdateGroupState, formData: FormData): 
   }
 
   const supabase = await createClient();
+  const { name, description, timezone, goalMode } = result.value;
   const { data, error } = await supabase
     .from("groups")
-    .update(result.value)
+    .update({ name, description, timezone, goal_mode: goalMode })
     .eq("id", groupId)
     .select("id");
   if (error) {

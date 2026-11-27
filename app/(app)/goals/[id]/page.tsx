@@ -45,7 +45,7 @@ async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Prom
         <ProgressBar loggedHours={goal.loggedHours} targetHours={goal.targetHours} />
       </header>
       <GoalForm
-        groups={groups.map((group) => ({ id: group.id, name: group.name }))}
+        groups={groups.map((group) => ({ id: group.id, name: group.name, goalMode: group.goalMode }))}
         goal={{
           id: goal.id,
           title: goal.title,

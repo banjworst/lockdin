@@ -64,9 +64,9 @@ test.describe("goals", () => {
     await expect(ana.page.getByText("Shared to Cert Crew")).toBeVisible();
 
     await ben.page.goto(groupPath);
-    const goals = ben.page.getByRole("region", { name: "Goals" });
+    const goals = ben.page.getByRole("region", { name: "Members' goals" });
+    await expect(goals.getByRole("heading", { name: "Ana", exact: true })).toBeVisible();
     await expect(goals.getByText("Security+")).toBeVisible();
-    await expect(goals.getByText("Ana", { exact: true })).toBeVisible();
     await expect(ben.page.getByText("Secret Diary")).toHaveCount(0);
   });
 

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { AdminTools } from "@/components/groups/admin-tools";
 import { EditGroupForm } from "@/components/groups/edit-group-form";
-import { GroupGoals } from "@/components/groups/group-goals";
+import { CommonGoal } from "@/components/groups/common-goal";
+import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
@@ -54,7 +55,13 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
       </header>
       {isAdmin ? (
         <EditGroupForm
-          group={{ id: group.id, name: group.name, description: group.description, timezone: group.timezone }}
+          group={{
+            id: group.id,
+            name: group.name,
+            description: group.description,
+            timezone: group.timezone,
+            goalMode: group.goalMode,
+          }}
         />
       ) : null}
 
@@ -65,7 +72,11 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
         <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
       </section>
 
-      <GroupGoals groupId={group.id} currentUserId={user.id} />
+      {group.goalMode === "common" ? (
+        <CommonGoal groupId={group.id} isAdmin={isAdmin} />
+      ) : (
+        <MemberGoals groupId={group.id} members={group.members} currentUserId={user.id} />
+      )}
 
       {isAdmin ? <AdminTools groupId={group.id} memberCount={group.members.length} /> : null}
 

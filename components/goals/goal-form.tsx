@@ -6,12 +6,13 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { GOAL_TARGET_HOURS_MAX, GOAL_TITLE_MAX_LENGTH, type GoalVisibility } from "@/lib/goals/constants";
+import type { GoalMode } from "@/lib/groups/constants";
 
 const INITIAL_STATE: GoalFormState = {};
 
 interface GoalFormProps {
-  /** The user's groups, offered for sharing. */
-  groups: { id: string; name: string }[];
+  /** The user's groups. Groups using a common goal cannot take personal goals. */
+  groups: { id: string; name: string; goalMode: GoalMode }[];
   /** Present when editing an existing goal. */
   goal?: {
     id: string;
@@ -26,7 +27,10 @@ interface GoalFormProps {
 export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
   const [state, formAction, isPending] = useActionState(saveGoal, INITIAL_STATE);
   const values = state.values;
+  // Groups stays selectable whenever the user has any group: a greyed-out radio is not
+  // submitted, which would break saving a goal shared only to common-goal groups.
   const hasGroups = groups.length > 0;
+  const hasIndividualGroups = groups.some((group) => group.goalMode === "individual");
   const startingVisibility: GoalVisibility = goal?.visibility ?? (hasGroups ? "groups" : "private");
   const [visibility, setVisibility] = useState<GoalVisibility>(
     values?.visibility === "private" || values?.visibility === "groups" ? values.visibility : startingVisibility,
@@ -74,7 +78,13 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
           checked={visibility === "groups"}
           onSelect={setVisibility}
           title="Groups"
-          description={hasGroups ? "Members of the groups you pick." : "Join or create a group to share goals."}
+          description={
+            !hasGroups
+              ? "Join or create a group to share goals."
+              : hasIndividualGroups
+                ? "Members of the groups you pick."
+                : "Your groups all use a common goal right now, so this won't show anywhere yet."
+          }
           isDisabled={!hasGroups}
         />
         <VisibilityOption
@@ -92,12 +102,22 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
       {/* Hidden, not removed, while private: picks are kept and come back if shared again. */}
       <fieldset hidden={visibility !== "groups"} className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">Share to</legend>
-        {groups.map((group) => (
-          <label key={group.id} className="flex items-center gap-2">
-            <input type="checkbox" name="groupIds" value={group.id} defaultChecked={checkedGroupIds.has(group.id)} />
-            {group.name}
-          </label>
-        ))}
+        {groups.map((group) =>
+          group.goalMode === "common" ? (
+            <label key={group.id} className="flex items-center gap-2 text-zinc-500">
+              <input type="checkbox" disabled checked={checkedGroupIds.has(group.id)} readOnly />
+              {group.name} <span className="text-sm">(uses a common goal)</span>
+              {/* Disabled boxes are not submitted; keep an earlier pick so switching the
+                  group back to individual goals brings this goal back there. */}
+              {checkedGroupIds.has(group.id) ? <input type="hidden" name="groupIds" value={group.id} /> : null}
+            </label>
+          ) : (
+            <label key={group.id} className="flex items-center gap-2">
+              <input type="checkbox" name="groupIds" value={group.id} defaultChecked={checkedGroupIds.has(group.id)} />
+              {group.name}
+            </label>
+          ),
+        )}
         {state.fieldErrors?.groupIds ? (
           <p className="text-sm text-red-600 dark:text-red-400">{state.fieldErrors.groupIds}</p>
         ) : null}

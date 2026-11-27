@@ -5,12 +5,13 @@ import { updateGroup, type UpdateGroupState } from "@/app/(app)/groups/[id]/acti
 import { buttonClass } from "@/components/ui/button-styles";
 import { FormAlert } from "@/components/ui/form-alert";
 import { SubmitButton } from "@/components/ui/submit-button";
+import type { GoalMode } from "@/lib/groups/constants";
 import { GroupFields } from "./group-fields";
 
 const INITIAL_STATE: UpdateGroupState = {};
 
 interface EditGroupFormProps {
-  group: { id: string; name: string; description: string; timezone: string };
+  group: { id: string; name: string; description: string; timezone: string; goalMode: GoalMode };
 }
 
 /** Admin-only form for a group's name, description, and timezone. Collapsed until opened. */

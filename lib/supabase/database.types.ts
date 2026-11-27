@@ -59,17 +59,23 @@ isOneToOne: false
                   ]
                 },"goals": {
                   Row: {
-                    "created_at": string,"deadline": string | null,"id": string,"target_hours": number | null,"title": string,"updated_at": string,"user_id": string,"visibility": string
+                    "created_at": string,"deadline": string | null,"group_id": string | null,"id": string,"target_hours": number | null,"title": string,"updated_at": string,"user_id": string | null,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deadline"?: string | null,"id"?: string,"target_hours"?: number | null,"title": string,"updated_at"?: string,"user_id"?: string,"visibility"?: string
+                    "created_at"?: string,"deadline"?: string | null,"group_id"?: string | null,"id"?: string,"target_hours"?: number | null,"title": string,"updated_at"?: string,"user_id"?: string | null,"visibility"?: string
                   }
                   Update: {
-                    "created_at"?: string,"deadline"?: string | null,"id"?: string,"target_hours"?: number | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"visibility"?: string
+                    "created_at"?: string,"deadline"?: string | null,"group_id"?: string | null,"id"?: string,"target_hours"?: number | null,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "goals_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "goals_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
@@ -163,14 +169,14 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "created_at": string,"description": string,"id": string,"name": string,"owner_id": string | null,"timezone": string
+                    "created_at": string,"description": string,"goal_mode": string,"id": string,"name": string,"owner_id": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"name": string,"owner_id"?: string | null,"timezone": string
+                    "created_at"?: string,"description"?: string,"goal_mode"?: string,"id"?: string,"name": string,"owner_id"?: string | null,"timezone": string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"owner_id"?: string | null,"timezone"?: string
+                    "created_at"?: string,"description"?: string,"goal_mode"?: string,"id"?: string,"name"?: string,"owner_id"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     {
@@ -233,6 +239,9 @@ isOneToOne: false
                            },
 "save_goal":
 { Args: { "p_deadline"?: string,"p_goal_id"?: string,"p_group_ids": (string)[],"p_target_hours"?: number,"p_title": string,"p_visibility": string }; Returns: string
+                           },
+"save_group_goal":
+{ Args: { "p_deadline"?: string,"p_group_id": string,"p_target_hours"?: number,"p_title": string }; Returns: string
                            }
           }
           Enums: {

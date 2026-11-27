@@ -12,7 +12,7 @@ import { readString } from "@/lib/validation/shared";
 // Server Actions are public endpoints: each one checks the user itself, and the
 // database's row-level security has the final say on what is allowed.
 
-type GroupField = "name" | "description" | "timezone";
+type GroupField = "name" | "description" | "timezone" | "goalMode";
 export type CreateGroupState = FormState<GroupField>;
 
 export async function createGroup(_prev: CreateGroupState, formData: FormData): Promise<CreateGroupState> {
@@ -21,6 +21,7 @@ export async function createGroup(_prev: CreateGroupState, formData: FormData): 
     name: readString(formData, "name"),
     description: readString(formData, "description"),
     timezone: readString(formData, "timezone"),
+    goalMode: readString(formData, "goalMode"),
   };
   const result = validateGroup(values);
   if (!result.isValid) {
@@ -28,7 +29,12 @@ export async function createGroup(_prev: CreateGroupState, formData: FormData): 
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("groups").insert(result.value).select("id").single();
+  const { name, description, timezone, goalMode } = result.value;
+  const { data, error } = await supabase
+    .from("groups")
+    .insert({ name, description, timezone, goal_mode: goalMode })
+    .select("id")
+    .single();
   if (error) {
     return { ...errorState("Group creation failed", error), values };
   }

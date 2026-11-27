@@ -19,6 +19,7 @@ export interface MyGoal extends Goal {
 }
 
 export interface GroupGoal extends Goal {
+  ownerId: string;
   ownerName: string;
   ownerUsername: string;
   isMine: boolean;
@@ -101,10 +102,28 @@ export async function listGroupGoals(groupId: string, userId: string): Promise<G
   if (error) {
     fail("Failed to list group goals", error);
   }
-  return data.map(({ goals: row }) => ({
-    ...toGoal(row),
-    ownerName: row.profiles.display_name,
-    ownerUsername: row.profiles.username,
-    isMine: row.user_id === userId,
-  }));
+  // Only personal goals are shared through goal_groups, so each has an owner profile.
+  return data.flatMap(({ goals: row }) =>
+    row.user_id && row.profiles
+      ? [
+          {
+            ...toGoal(row),
+            ownerId: row.user_id,
+            ownerName: row.profiles.display_name,
+            ownerUsername: row.profiles.username,
+            isMine: row.user_id === userId,
+          },
+        ]
+      : [],
+  );
+}
+
+/** The group's common goal, or null if it has none (or the user is not a member). */
+export async function getGroupCommonGoal(groupId: string): Promise<Goal | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("goals").select(GOAL_COLUMNS).eq("group_id", groupId).maybeSingle();
+  if (error) {
+    fail("Failed to load common goal", error);
+  }
+  return data ? toGoal(data) : null;
 }

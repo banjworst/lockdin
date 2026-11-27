@@ -34,13 +34,6 @@ The full product spec is in /docs/PRD.md. Read it before building any feature. I
 - Secrets live in environment variables, never in the repo
 - Ask before adding a new dependency
 
-## Commands
-
-- npm run dev: start the local dev server
-- npm run build: production build
-- npm run lint: lint the code
-- npm test: run tests
-
 ## Current phase
 
 Phase 1 (MVP): accounts, groups, goals, timer with live status, weekly totals, leaderboard, privacy rules. See section 12.3 of the PRD for the build order. Do not build Phase 2 or 3 features yet.

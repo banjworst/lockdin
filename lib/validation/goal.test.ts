@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { validateGoal, type RawGoalInput } from "./goal";
+import { validateGoal, validateGoalDetails, type RawGoalInput } from "./goal";
 
 const GROUP_A = "91000000-0000-0000-0000-000000000001";
 const GROUP_B = "92000000-0000-0000-0000-000000000002";
@@ -89,5 +89,20 @@ describe("validateGoal", () => {
 
   test("rejects an unknown visibility", () => {
     expect(errorsFor({ visibility: "everyone" }).visibility).toBe("Choose who can see this goal.");
+  });
+});
+
+describe("validateGoalDetails", () => {
+  test("validates a common goal's title, target, and deadline without visibility or groups", () => {
+    expect(validateGoalDetails({ title: " Team Security+ ", targetHours: "500", deadline: "" })).toEqual({
+      isValid: true,
+      value: { title: "Team Security+", targetHours: 500, deadline: null },
+    });
+  });
+
+  test("reports the same errors as a personal goal", () => {
+    const result = validateGoalDetails({ title: "", targetHours: "-1", deadline: "2027-02-30" });
+
+    expect(!result.isValid && Object.keys(result.fieldErrors).sort()).toEqual(["deadline", "targetHours", "title"]);
   });
 });

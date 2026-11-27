@@ -1,6 +1,6 @@
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import type { GroupRole } from "./constants";
+import { asGoalMode, type GoalMode, type GroupRole } from "./constants";
 
 // Every query runs as the signed-in user, so row-level security decides what comes
 // back. A group the user cannot see simply returns null.
@@ -9,6 +9,7 @@ export interface GroupSummary {
   id: string;
   name: string;
   timezone: string;
+  goalMode: GoalMode;
   memberCount: number;
   myRole: GroupRole;
   hasAdminNotice: boolean;
@@ -32,6 +33,7 @@ export interface GroupDetail {
   name: string;
   description: string;
   timezone: string;
+  goalMode: GoalMode;
   members: GroupMember[];
   myRole: GroupRole;
   adminNotice: AdminHandoffNotice | null;
@@ -79,7 +81,7 @@ export async function listMyGroups(userId: string): Promise<GroupSummary[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("group_members")
-    .select("role, admin_handoff_at, groups!inner(id, name, timezone, group_members(count))")
+    .select("role, admin_handoff_at, groups!inner(id, name, timezone, goal_mode, group_members(count))")
     .eq("user_id", userId)
     .order("joined_at", { ascending: false });
 
@@ -90,6 +92,7 @@ export async function listMyGroups(userId: string): Promise<GroupSummary[]> {
     id: row.groups.id,
     name: row.groups.name,
     timezone: row.groups.timezone,
+    goalMode: asGoalMode(row.groups.goal_mode),
     memberCount: row.groups.group_members[0]?.count ?? 0,
     myRole: asRole(row.role),
     hasAdminNotice: row.admin_handoff_at !== null,
@@ -100,7 +103,7 @@ export async function listMyGroups(userId: string): Promise<GroupSummary[]> {
 export async function getGroupDetail(groupId: string, userId: string): Promise<GroupDetail | null> {
   const supabase = await createClient();
   const [groupResult, membersResult] = await Promise.all([
-    supabase.from("groups").select("id, name, description, timezone").eq("id", groupId).maybeSingle(),
+    supabase.from("groups").select("id, name, description, timezone, goal_mode").eq("id", groupId).maybeSingle(),
     supabase
       .from("group_members")
       .select("user_id, role, joined_at, admin_handoff_at, admin_handoff_from_name, profiles(username, display_name)")
@@ -119,8 +122,10 @@ export async function getGroupDetail(groupId: string, userId: string): Promise<G
     return null;
   }
 
+  const { goal_mode: goalMode, ...group } = groupResult.data;
   return {
-    ...groupResult.data,
+    ...group,
+    goalMode: asGoalMode(goalMode),
     members: membersResult.data.map((row) => ({
       userId: row.user_id,
       username: row.profiles.username,

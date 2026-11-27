@@ -20,5 +20,5 @@ export default function NewGoalPage(): ReactElement {
 async function NewGoalForm(): Promise<ReactElement> {
   const { user } = await requireProfile();
   const groups = await listMyGroups(user.id);
-  return <GoalForm groups={groups.map((group) => ({ id: group.id, name: group.name }))} />;
+  return <GoalForm groups={groups.map((group) => ({ id: group.id, name: group.name, goalMode: group.goalMode }))} />;
 }

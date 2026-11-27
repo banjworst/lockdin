@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { GROUP_DESCRIPTION_MAX_LENGTH, GROUP_NAME_MAX_LENGTH } from "@/lib/groups/constants";
 import { validateGroup, validateInviteUsername } from "./group";
 
-const VALID = { name: "Cert Crew", description: "Security+ by March", timezone: "America/Chicago" };
+const VALID = { name: "Cert Crew", description: "Security+ by March", timezone: "America/Chicago", goalMode: "individual" };
 
 describe("validateGroup", () => {
   test("accepts valid input", () => {
@@ -40,6 +40,18 @@ describe("validateGroup", () => {
     });
 
     expect(!result.isValid && result.fieldErrors.description).toMatch(/at most/);
+  });
+
+  test("accepts the common goal mode", () => {
+    const result = validateGroup({ ...VALID, goalMode: "common" });
+
+    expect(result.isValid && result.value.goalMode).toBe("common");
+  });
+
+  test("rejects an unknown goal mode", () => {
+    const result = validateGroup({ ...VALID, goalMode: "both" });
+
+    expect(!result.isValid && result.fieldErrors.goalMode).toBe("Choose how the group tracks goals.");
   });
 
   test("rejects an unknown timezone", () => {

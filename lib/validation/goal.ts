@@ -53,13 +53,24 @@ function parseDeadline(raw: string): { value: string | null; error?: string } {
   return { value: trimmed };
 }
 
-export function validateGoal(raw: RawGoalInput): ValidationResult<GoalInput> {
+export interface RawGoalDetails {
+  title: string;
+  targetHours: string;
+  deadline: string;
+}
+
+export interface GoalDetails {
+  title: string;
+  targetHours: number | null;
+  deadline: string | null;
+}
+
+/** Title, target, and deadline: the parts shared by personal goals and a group's common goal. */
+export function validateGoalDetails(raw: RawGoalDetails): ValidationResult<GoalDetails> {
   const title = raw.title.trim();
   const target = parseTargetHours(raw.targetHours);
   const deadline = parseDeadline(raw.deadline);
-  const visibility: GoalVisibility = raw.visibility === "private" ? "private" : "groups";
-  const groupIds = [...new Set(raw.groupIds)];
-  const errors: FieldErrors<GoalInput> = {};
+  const errors: FieldErrors<GoalDetails> = {};
 
   if (!title) {
     errors.title = "Enter a goal name.";
@@ -72,6 +83,18 @@ export function validateGoal(raw: RawGoalInput): ValidationResult<GoalInput> {
   if (deadline.error) {
     errors.deadline = deadline.error;
   }
+  return toResult({ title, targetHours: target.value, deadline: deadline.value }, errors);
+}
+
+export function validateGoal(raw: RawGoalInput): ValidationResult<GoalInput> {
+  const details = validateGoalDetails(raw);
+  const visibility: GoalVisibility = raw.visibility === "private" ? "private" : "groups";
+  const groupIds = [...new Set(raw.groupIds)];
+  const errors: FieldErrors<GoalInput> = details.isValid ? {} : { ...details.fieldErrors };
+  const { title, targetHours, deadline } = details.isValid
+    ? details.value
+    : { title: raw.title.trim(), targetHours: null, deadline: null };
+
   if (raw.visibility !== "private" && raw.visibility !== "groups") {
     errors.visibility = "Choose who can see this goal.";
   }
@@ -81,8 +104,5 @@ export function validateGoal(raw: RawGoalInput): ValidationResult<GoalInput> {
     errors.groupIds = "Pick at least one group, or make the goal private.";
   }
 
-  return toResult<GoalInput>(
-    { title, targetHours: target.value, deadline: deadline.value, visibility, groupIds },
-    errors,
-  );
+  return toResult<GoalInput>({ title, targetHours, deadline, visibility, groupIds }, errors);
 }
