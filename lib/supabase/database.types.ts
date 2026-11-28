@@ -201,6 +201,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"session_stretches": {
+                  Row: {
+                    "ended_at": string,"goal_id": string,"id": string,"session_id": string,"started_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at": string,"goal_id": string,"id"?: string,"session_id": string,"started_at": string,"user_id": string
+                  }
+                  Update: {
+                    "ended_at"?: string,"goal_id"?: string,"id"?: string,"session_id"?: string,"started_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_stretches_goal_id_fkey"
+      columns: ["goal_id"]
+isOneToOne: false
+      referencedRelation: "goals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_stretches_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "session_stretches_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sessions": {
                   Row: {
                     "duration_seconds": number,"end_reason": string | null,"ended_at": string | null,"goal_id": string,"id": string,"paused_at": string | null,"running_since": string | null,"started_at": string,"user_id": string
@@ -278,7 +310,7 @@ isOneToOne: false
                            },
 "group_leaderboard":
 { Args: { "p_goal_id"?: string,"p_group_id": string,"p_weeks_ago"?: number }; Returns: {
-              "display_name": string,"rank": number,"total_seconds": number,"user_id": string,"username": string,"week_first_day": string,"week_last_day": string
+              "display_name": string,"rank": number,"running_from": string,"running_until": string,"total_seconds": number,"user_id": string,"username": string,"week_first_day": string,"week_last_day": string,"weeks_of_history": number
             }[]
                            },
 "group_pending_invites":
@@ -299,7 +331,7 @@ isOneToOne: false
                            },
 "my_weekly_totals":
 { Args: { "p_weeks_ago"?: number }; Returns: {
-              "goal_id": string,"goal_title": string,"group_name": string,"total_seconds": number
+              "goal_id": string,"goal_title": string,"group_name": string,"running_from": string,"running_until": string,"total_seconds": number
             }[]
                            },
 "preview_group_invite_link":

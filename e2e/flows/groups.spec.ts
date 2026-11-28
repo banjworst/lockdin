@@ -42,7 +42,7 @@ test.describe("groups", () => {
     await expect(ana.page.getByText("Waiting to accept")).toHaveCount(0);
   });
 
-  test("an admin can edit the group; regular members cannot", async ({ browser }) => {
+  test("an admin can edit the group but not its timezone; regular members cannot edit", async ({ browser }) => {
     const ana = await createUser(browser, "ana", "Ana");
     const ben = await createUser(browser, "ben", "Ben");
     const groupPath = await createGroup(ana, "Draft Name");
@@ -50,13 +50,15 @@ test.describe("groups", () => {
     await ana.page.getByRole("button", { name: "Edit group" }).click();
     await ana.page.getByLabel("Group name").fill("Final Name");
     await ana.page.getByLabel(/Description/).fill("Half marathon in April");
-    await ana.page.getByLabel("Timezone").selectOption("America/Los_Angeles");
+    // The timezone is fixed once the group exists, so the form only shows it.
+    await expect(ana.page.getByRole("combobox", { name: "Timezone" })).toHaveCount(0);
+    await expect(ana.page.getByText("It can't be changed.", { exact: false })).toBeVisible();
     await ana.page.getByRole("button", { name: "Save changes" }).click();
 
     await expect(ana.page.getByRole("status").filter({ hasText: "Group updated." })).toBeVisible();
     await expect(ana.page.getByRole("heading", { name: "Final Name" })).toBeVisible();
     await expect(ana.page.getByText("Half marathon in April")).toBeVisible();
-    await expect(ana.page.getByText("Weeks reset Monday at midnight, Pacific Time")).toBeVisible();
+    await expect(ana.page.getByText("Weeks reset Monday at midnight, Central Time")).toBeVisible();
 
     await ana.page.getByLabel("Invite by username").fill(ben.username);
     await ana.page.getByRole("button", { name: "Invite", exact: true }).click();

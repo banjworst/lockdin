@@ -2,12 +2,32 @@
 // week (supabase/migrations/*_weekly_totals.sql); these helpers only label weeks and
 // read the week picker from the URL.
 
-/** Which week a board shows: this week (0) or last week (1). */
-export type WeeksAgo = 0 | 1;
+/** Which week a board shows, counted back from this week (0). */
+export type WeeksAgo = number;
 
-/** "?week=last" shows last week; anything else shows this week. */
+/** Far enough back for any group; keeps a hand-typed URL from asking for year 1. */
+export const MAX_WEEKS_AGO = 5200;
+
+/**
+ * "?week=3" shows the week three weeks back; "?week=last" (older links) is 1.
+ * Anything else shows this week.
+ */
 export function readWeeksAgo(value: string | readonly string[] | undefined): WeeksAgo {
-  return value === "last" ? 1 : 0;
+  if (value === "last") {
+    return 1;
+  }
+  if (typeof value !== "string" || !/^\d{1,4}$/.test(value)) {
+    return 0;
+  }
+  return Math.min(Number(value), MAX_WEEKS_AGO);
+}
+
+/** "This week", "Last week", "3 weeks ago". */
+export function weekLabel(weeksAgo: WeeksAgo): string {
+  if (weeksAgo <= 0) {
+    return "This week";
+  }
+  return weeksAgo === 1 ? "Last week" : `${weeksAgo} weeks ago`;
 }
 
 const DAY_MS = 86_400_000;

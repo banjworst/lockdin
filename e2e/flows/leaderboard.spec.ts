@@ -74,10 +74,20 @@ test.describe("weekly leaderboard", () => {
     await expect(row(ben.page, "Ana")).toContainText("–");
     await expect(row(ben.page, "Ana").getByText("0s", { exact: true })).toBeVisible();
 
-    // Nothing was logged last week.
-    await leaderboard(ben.page).getByRole("link", { name: "Last week" }).click();
-    await expect(ben.page).toHaveURL(/week=last/);
-    await expect(leaderboard(ben.page).getByText("No time was logged that week.")).toBeVisible();
+    // The group is new, so there are no older weeks, and asking for one shows this week.
+    await expect(leaderboard(ben.page).getByRole("link", { name: "← Older" })).toHaveCount(0);
+    await expect(leaderboard(ben.page).getByText("← Older")).toBeVisible();
+    await ben.page.goto(`${groupPath}?week=3`);
+    await expect(leaderboard(ben.page).getByText(/^This week · /)).toBeVisible();
+
+    // A running session counts live: Ben's 45 minutes so far put him first.
+    await startSession(ben.page, "Gym");
+    await backdateRunningSession(ben.email, 45);
+    await ana.page.goto(groupPath);
+    await expect(row(ana.page, "Ben")).toContainText("#1");
+    await expect(row(ana.page, "Ben").getByText(/^1h 15m( \d+s)?$/)).toBeVisible();
+    await expect(row(ana.page, "Ana (you)")).toContainText("#2");
+    await endSession(ben.page);
 
     // Ana's own weekly total counts every goal, private ones included.
     await ana.page.goto("/dashboard");
@@ -98,7 +108,7 @@ test.describe("weekly leaderboard", () => {
 
     await ana.page.goto("/dashboard");
     const week = ana.page.getByRole("region", { name: "This week" });
-    await expect(week.getByText("No sessions finished this week yet.")).toBeVisible();
+    await expect(week.getByText("No time logged this week yet.")).toBeVisible();
     await expect(week.getByText(/Resets Monday at midnight, Central Time$/)).toBeVisible();
   });
 });

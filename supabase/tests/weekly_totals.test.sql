@@ -3,12 +3,14 @@
 -- Run with `npm run test:db` (needs Docker running).
 --
 -- now() is fixed for the whole test transaction, so "this week" sessions end at now()
--- and "last week" sessions end one second before this week starts.
+-- and "last week" sessions end one second before this week starts. Weeks count each
+-- session's running stretches, so every finished session here gets the stretch the
+-- timer would have recorded.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(30);
 
 -- ---- Week edges --------------------------------------------------------------------
 select results_eq(
@@ -94,9 +96,24 @@ select 'a7000000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-00000000
        b.starts_at - interval '601 seconds', b.starts_at - interval '1 second', 600, 'stopped'
 from private.week_bounds('America/Chicago', now()) b;
 
--- Ben has a session running on Gym; it only counts once it ends.
-insert into public.sessions (user_id, goal_id, started_at, running_since)
-values ('b7000000-0000-0000-0000-000000000002', '98000000-0000-0000-0000-000000000004', now() - interval '1 hour', now() - interval '1 hour');
+-- Ana's Security+ session that ran from 15 minutes before this week's reset (Central
+-- Time) to 5 minutes after it.
+insert into public.sessions (user_id, goal_id, started_at, ended_at, duration_seconds, end_reason)
+select 'a7000000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-000000000001',
+       b.starts_at - interval '15 minutes', b.starts_at + interval '5 minutes', 1200, 'stopped'
+from private.week_bounds('America/Chicago', now()) b;
+
+insert into public.session_stretches (session_id, user_id, goal_id, started_at, ended_at)
+select id, user_id, goal_id, ended_at - make_interval(secs => duration_seconds), ended_at
+from public.sessions s
+where ended_at is not null
+  and not exists (select 1 from public.session_stretches st where st.session_id = s.id);
+
+-- Running now: Ben on Gym for an hour, and Ana on Spanish for 2 hours 30 minutes, past
+-- the 2-hour "Still Lockd In?" mark that settling hasn't applied yet.
+insert into public.sessions (user_id, goal_id, started_at, running_since) values
+  ('b7000000-0000-0000-0000-000000000002', '98000000-0000-0000-0000-000000000004', now() - interval '1 hour', now() - interval '1 hour'),
+  ('a7000000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-000000000003', now() - interval '150 minutes', now() - interval '150 minutes');
 
 create function public.test_act_as(user_id uuid) returns void language sql as $$
   select set_config(
@@ -123,8 +140,15 @@ select public.test_act_as('a7000000-0000-0000-0000-000000000001');
 
 select results_eq(
   $$ select username, total_seconds, rank from public.group_leaderboard('97000000-0000-0000-0000-000000000001') $$,
-  $$ values ('ana'::text, 3600::bigint, 1), ('ben'::text, 1800::bigint, 2) $$,
-  'only goals shared to the group count: private goals, unshared goals, and running sessions do not'
+  $$ values ('ben'::text, 5400::bigint, 1), ('ana'::text, 3900::bigint, 2) $$,
+  'only goals shared to the group count (not private or unshared goals), running time included'
+);
+
+select results_eq(
+  $$ select username, running_from = now() - interval '1 hour', running_until = now() + interval '1 hour'
+     from public.group_leaderboard('97000000-0000-0000-0000-000000000001') where running_from is not null $$,
+  $$ values ('ben'::text, true, true) $$,
+  'a running session says when it started counting and when its check-in pause will stop it'
 );
 
 select results_eq(
@@ -135,14 +159,14 @@ select results_eq(
 
 select results_eq(
   $$ select username, total_seconds, rank from public.group_leaderboard('97000000-0000-0000-0000-000000000001', 1) $$,
-  $$ values ('ana'::text, 600::bigint, 1), ('ben'::text, 0::bigint, null::integer) $$,
-  'last week''s board has last week''s time; members with no time have no rank'
+  $$ values ('ana'::text, 1500::bigint, 1), ('ben'::text, 0::bigint, null::integer) $$,
+  'a session across the reset is split: the 15 minutes before midnight count toward last week, the 5 after toward this week'
 );
 
 select results_eq(
   $$ select username, total_seconds, rank
      from public.group_leaderboard('97000000-0000-0000-0000-000000000001', 0, '98000000-0000-0000-0000-000000000004') $$,
-  $$ values ('ben'::text, 1800::bigint, 1), ('ana'::text, 0::bigint, null::integer) $$,
+  $$ values ('ben'::text, 5400::bigint, 1), ('ana'::text, 0::bigint, null::integer) $$,
   'filtering by one goal counts only that goal'
 );
 
@@ -153,11 +177,17 @@ select is(
   'filtering by a private goal still counts nothing for the group'
 );
 
+select results_eq(
+  $$ select distinct weeks_of_history from public.group_leaderboard('97000000-0000-0000-0000-000000000001') $$,
+  $$ values (0) $$,
+  'a group created this week has no past weeks'
+);
+
 select public.test_act_as('b7000000-0000-0000-0000-000000000002');
 
 select results_eq(
   $$ select username, total_seconds, rank from public.group_leaderboard('97000000-0000-0000-0000-000000000001') $$,
-  $$ values ('ana'::text, 3600::bigint, 1), ('ben'::text, 1800::bigint, 2) $$,
+  $$ values ('ben'::text, 5400::bigint, 1), ('ana'::text, 3900::bigint, 2) $$,
   'every member sees the same board'
 );
 
@@ -172,6 +202,39 @@ select results_eq(
   $$ select distinct week_first_day from public.group_leaderboard('97000000-0000-0000-0000-000000000002') $$,
   $$ select first_day from private.week_bounds('UTC', now()) $$,
   'each group uses its own clock'
+);
+
+-- ---- Group timezone and history ----------------------------------------------------
+select public.test_act_as('a7000000-0000-0000-0000-000000000001');
+
+select throws_ok(
+  $$ update public.groups set timezone = 'Asia/Tokyo' where id = '97000000-0000-0000-0000-000000000001' $$,
+  '42501', null,
+  'an admin can''t change the group''s timezone after creating it'
+);
+
+select lives_ok(
+  $$ update public.groups set name = 'Study Hall 2' where id = '97000000-0000-0000-0000-000000000001' $$,
+  'an admin can still rename the group'
+);
+
+reset role;
+select throws_ok(
+  $$ update public.groups set timezone = 'Asia/Tokyo' where id = '97000000-0000-0000-0000-000000000001' $$,
+  '42501', null,
+  'nothing can change a group''s timezone, not even code that runs as the database owner'
+);
+
+-- The write trigger keeps created_at fixed, so step around it to age the group.
+alter table public.groups disable trigger groups_before_write;
+update public.groups set created_at = now() - interval '3 weeks' where id = '97000000-0000-0000-0000-000000000002';
+alter table public.groups enable trigger groups_before_write;
+set local role authenticated;
+
+select results_eq(
+  $$ select distinct weeks_of_history from public.group_leaderboard('97000000-0000-0000-0000-000000000002') $$,
+  $$ values (3) $$,
+  'weeks_of_history counts the weeks back to the group''s creation'
 );
 
 -- ---- Outsiders ---------------------------------------------------------------------
@@ -195,30 +258,36 @@ select is(
   'someone with no sessions has no weekly totals'
 );
 
+select is(
+  (select count(*)::int from public.session_stretches),
+  0,
+  'someone outside the group sees none of its members'' running stretches'
+);
+
 -- ---- My weekly totals --------------------------------------------------------------
 select public.test_act_as('a7000000-0000-0000-0000-000000000001');
 
 select results_eq(
-  $$ select goal_title, group_name, total_seconds from public.my_weekly_totals() $$,
-  $$ values ('Journal'::text, null::text, 7200::bigint),
-            ('Security+'::text, null::text, 3600::bigint),
-            ('Team Security+'::text, 'Cert Crew'::text, 3000::bigint),
-            ('Spanish'::text, null::text, 1800::bigint) $$,
-  'your own totals include every goal you logged to this week, private ones too'
+  $$ select goal_title, group_name, total_seconds, running_from from public.my_weekly_totals() $$,
+  $$ values ('Spanish'::text, null::text, 9000::bigint, null::timestamptz),
+            ('Journal'::text, null::text, 7200::bigint, null::timestamptz),
+            ('Security+'::text, null::text, 3900::bigint, null::timestamptz),
+            ('Team Security+'::text, 'Cert Crew'::text, 3000::bigint, null::timestamptz) $$,
+  'your own totals include every goal, private ones too; a running session past its check-in counts only 2 hours and stops ticking'
 );
 
 select results_eq(
   $$ select goal_title, total_seconds from public.my_weekly_totals(1) $$,
-  $$ values ('Security+'::text, 600::bigint) $$,
-  'last week''s totals use your own clock'
+  $$ values ('Security+'::text, 1500::bigint) $$,
+  'last week''s totals use your own clock and include the part of a session before the reset'
 );
 
 select public.test_act_as('b7000000-0000-0000-0000-000000000002');
 
 select results_eq(
-  $$ select goal_title, total_seconds from public.my_weekly_totals() $$,
-  $$ values ('Team Security+'::text, 3000::bigint), ('Gym'::text, 1800::bigint) $$,
-  'weekly totals only ever include your own sessions'
+  $$ select goal_title, total_seconds, running_until = now() + interval '1 hour' from public.my_weekly_totals() $$,
+  $$ values ('Gym'::text, 5400::bigint, true), ('Team Security+'::text, 3000::bigint, null) $$,
+  'weekly totals only ever include your own sessions, running ones too'
 );
 
 -- Ben leaves Cert Crew: his time there stays his, but the goal's name is no longer his to see.
@@ -230,8 +299,16 @@ select public.test_act_as('b7000000-0000-0000-0000-000000000002');
 
 select results_eq(
   $$ select goal_title, group_name, total_seconds from public.my_weekly_totals() $$,
-  $$ values (null::text, null::text, 3000::bigint), ('Gym'::text, null::text, 1800::bigint) $$,
+  $$ values ('Gym'::text, null::text, 5400::bigint), (null::text, null::text, 3000::bigint) $$,
   'after leaving a group, your time on its common goal still counts in your totals, without its name'
+);
+
+select public.test_act_as('a7000000-0000-0000-0000-000000000001');
+
+select results_eq(
+  $$ select username, total_seconds from public.group_leaderboard('97000000-0000-0000-0000-000000000002') $$,
+  $$ values ('ana'::text, 3000::bigint) $$,
+  'and he drops off that group''s leaderboard'
 );
 
 select * from finish();

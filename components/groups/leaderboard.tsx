@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
-import { formatDuration } from "@/lib/goals/format";
-import { formatWeekRange, type WeeksAgo } from "@/lib/weeks/format";
+import { formatWeekRange, weekLabel, type WeeksAgo } from "@/lib/weeks/format";
 import { getGroupLeaderboard, type LeaderboardRow } from "@/lib/weeks/queries";
+import { LiveLeaderboard } from "./live-leaderboard";
 
 export interface LeaderboardGoalOption {
   id: string;
@@ -22,26 +22,33 @@ interface LeaderboardProps {
 
 /**
  * Weekly leaderboard (PRD 4.7): members ranked by time logged on the group's goals,
- * Monday to Sunday on the group's clock. This week or last, all goals or one.
+ * Monday to Sunday on the group's clock, running sessions included. Any week back to the
+ * group's creation; all goals or one. The champion follows the goal filter.
  */
 export async function Leaderboard({
   groupId,
   currentUserId,
-  weeksAgo,
+  weeksAgo: requestedWeeksAgo,
   goalId,
   goalOptions,
 }: LeaderboardProps): Promise<ReactElement | null> {
+  const loaded = await getGroupLeaderboard(groupId, requestedWeeksAgo, goalId);
+  if (!loaded) {
+    return null;
+  }
+  // A week from before the group existed shows its first week instead.
+  const weeksAgo = Math.min(requestedWeeksAgo, loaded.weeksOfHistory);
   const [board, lastWeek] = await Promise.all([
-    getGroupLeaderboard(groupId, weeksAgo, goalId),
-    // This week's view names last week's champion, over all goals.
-    weeksAgo === 0 ? getGroupLeaderboard(groupId, 1, null) : Promise.resolve(null),
+    weeksAgo === requestedWeeksAgo ? loaded : getGroupLeaderboard(groupId, weeksAgo, goalId),
+    // This week's view names last week's champion for the same filter.
+    weeksAgo === 0 && loaded.weeksOfHistory > 0 ? getGroupLeaderboard(groupId, 1, goalId) : Promise.resolve(null),
   ]);
   if (!board) {
     return null;
   }
   const basePath = `/groups/${groupId}`;
-  const hasTime = board.rows.some((row) => row.rank !== null);
   const lastWeekChampions = lastWeek ? champions(lastWeek.rows) : [];
+  const isOldest = weeksAgo >= board.weeksOfHistory;
 
   return (
     <section aria-labelledby="leaderboard-heading" className="flex flex-col gap-3">
@@ -51,12 +58,13 @@ export async function Leaderboard({
             Leaderboard
           </h2>
           <p className="text-sm text-zinc-500">
-            {weeksAgo === 0 ? "This week" : "Last week"} · {formatWeekRange(board.firstDay, board.lastDay)}
+            {weekLabel(weeksAgo)} · {formatWeekRange(board.firstDay, board.lastDay)}
           </p>
         </div>
         <nav aria-label="Leaderboard week" className="flex gap-3 text-sm">
-          <WeekLink href={weekHref(basePath, 0, goalId)} isCurrent={weeksAgo === 0} label="This week" />
-          <WeekLink href={weekHref(basePath, 1, goalId)} isCurrent={weeksAgo === 1} label="Last week" />
+          <WeekLink href={isOldest ? null : weekHref(basePath, weeksAgo + 1, goalId)} label="← Older" />
+          <WeekLink href={weeksAgo === 0 ? null : weekHref(basePath, weeksAgo - 1, goalId)} label="Newer →" />
+          {weeksAgo > 1 ? <WeekLink href={weekHref(basePath, 0, goalId)} label="This week" /> : null}
         </nav>
       </div>
 
@@ -66,35 +74,18 @@ export async function Leaderboard({
 
       {lastWeekChampions.length > 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Last week&apos;s champion: {lastWeekChampions.map((row) => nameFor(row, currentUserId)).join(" and ")}
+          Last week&apos;s champion{goalId ? " for this goal" : ""}:{" "}
+          {lastWeekChampions.map((row) => nameFor(row, currentUserId)).join(" and ")}
         </p>
       ) : null}
 
-      {hasTime ? null : (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {weeksAgo === 0 ? "No time logged this week yet." : "No time was logged that week."}
-        </p>
-      )}
-      <ol className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-        {board.rows.map((row) => (
-          <li key={row.userId} className="flex items-center justify-between gap-3 p-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="w-8 shrink-0 text-sm font-medium tabular-nums text-zinc-500">
-                {row.rank === null ? "–" : `#${row.rank}`}
-              </span>
-              <span className="truncate">
-                {nameFor(row, currentUserId)}
-                {weeksAgo === 1 && row.rank === 1 ? (
-                  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-                    Champion
-                  </span>
-                ) : null}
-              </span>
-            </div>
-            <span className="shrink-0 font-mono text-sm tabular-nums">{formatDuration(row.totalSeconds)}</span>
-          </li>
-        ))}
-      </ol>
+      <LiveLeaderboard
+        rows={board.rows}
+        currentUserId={currentUserId}
+        loadKey={String(board.loadedAtMs)}
+        showsChampion={weeksAgo > 0}
+        emptyMessage={weeksAgo === 0 ? "No time logged this week yet." : "No time was logged that week."}
+      />
     </section>
   );
 }
@@ -109,8 +100,8 @@ function nameFor(row: LeaderboardRow, currentUserId: string): string {
 
 function weekHref(basePath: string, weeksAgo: WeeksAgo, goalId: string | null): string {
   const params = new URLSearchParams();
-  if (weeksAgo === 1) {
-    params.set("week", "last");
+  if (weeksAgo > 0) {
+    params.set("week", String(weeksAgo));
   }
   if (goalId) {
     params.set("goal", goalId);
@@ -119,18 +110,13 @@ function weekHref(basePath: string, weeksAgo: WeeksAgo, goalId: string | null): 
   return query ? `${basePath}?${query}` : basePath;
 }
 
-function WeekLink({ href, isCurrent, label }: { href: string; isCurrent: boolean; label: string }): ReactElement {
+/** A week link, or plain grey text when there is nowhere to go (null href). */
+function WeekLink({ href, label }: { href: string | null; label: string }): ReactElement {
+  if (href === null) {
+    return <span className="text-zinc-300 dark:text-zinc-700">{label}</span>;
+  }
   return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={isCurrent ? "page" : undefined}
-      className={
-        isCurrent
-          ? "font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
-          : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
-      }
-    >
+    <Link href={href} scroll={false} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
       {label}
     </Link>
   );
@@ -147,7 +133,7 @@ interface GoalFilterProps {
 function GoalFilter({ basePath, weeksAgo, goalId, options }: GoalFilterProps): ReactElement {
   return (
     <form action={basePath} className="flex flex-wrap items-center gap-2 text-sm">
-      {weeksAgo === 1 ? <input type="hidden" name="week" value="last" /> : null}
+      {weeksAgo > 0 ? <input type="hidden" name="week" value={weeksAgo} /> : null}
       <label className="flex min-w-0 flex-1 items-center gap-2">
         <span className="shrink-0 text-zinc-600 dark:text-zinc-400">Goal</span>
         <select

@@ -1,8 +1,20 @@
 import { describe, expect, test } from "vitest";
 import { GROUP_DESCRIPTION_MAX_LENGTH, GROUP_NAME_MAX_LENGTH } from "@/lib/groups/constants";
-import { validateGroup, validateInviteUsername } from "./group";
+import { validateGroup, validateGroupUpdate, validateInviteUsername } from "./group";
 
 const VALID = { name: "Cert Crew", description: "Security+ by March", timezone: "America/Chicago", goalMode: "individual" };
+
+describe("validateGroupUpdate", () => {
+  test("accepts the same fields without a timezone", () => {
+    const update = { name: VALID.name, description: VALID.description, goalMode: VALID.goalMode };
+    expect(validateGroupUpdate(update)).toEqual({ isValid: true, value: update });
+  });
+
+  test("checks the name like a new group", () => {
+    const result = validateGroupUpdate({ name: " ", description: "", goalMode: "individual" });
+    expect(!result.isValid && result.fieldErrors.name).toBe("Enter a group name.");
+  });
+});
 
 describe("validateGroup", () => {
   test("accepts valid input", () => {

@@ -14,7 +14,7 @@ interface EditGroupFormProps {
   group: { id: string; name: string; description: string; timezone: string; goalMode: GoalMode };
 }
 
-/** Admin-only form for a group's name, description, and timezone. Collapsed until opened. */
+/** Admin-only form for a group's name, description, and goal mode. Collapsed until opened. */
 export function EditGroupForm({ group }: EditGroupFormProps): ReactElement {
   const [state, formAction, isPending] = useActionState(updateGroup, INITIAL_STATE);
   const [isOpen, setIsOpen] = useState(false);
@@ -54,7 +54,8 @@ export function EditGroupForm({ group }: EditGroupFormProps): ReactElement {
         state={state}
         initial={group}
         defaultTimezone={group.timezone}
-        timezoneHint="Changing this moves when the week resets for everyone in the group."
+        timezoneHint="Set when the group was created, so every week resets at the same moment. It can't be changed."
+        isTimezoneLocked
       />
       <div className="flex gap-2">
         <SubmitButton isPending={isPending} pendingLabel="Saving…">

@@ -53,6 +53,11 @@ export function LiveStatusProvider({ initial, children }: LiveStatusProviderProp
   return <LiveStatusContext.Provider value={statuses}>{children}</LiveStatusContext.Provider>;
 }
 
+/** Every status the nearest LiveStatusProvider knows, by user id. */
+export function useLiveStatuses(): Record<string, StatusState> {
+  return useContext(LiveStatusContext);
+}
+
 /** A user's live status badge; must be inside a LiveStatusProvider that includes them. */
 export function LiveStatusPill({ userId }: { userId: string }): ReactElement {
   const statuses = useContext(LiveStatusContext);

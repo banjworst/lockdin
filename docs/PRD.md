@@ -173,6 +173,7 @@ Nothing about a person is visible until two users are connected, either by shari
 | goals | id, user id or group id (exactly one; group id marks a common goal), title, target hours, deadline, visibility, strict mode, created date |
 | goal_groups | goal id, group id |
 | sessions | id, user id, goal id, started at, running since, paused at, ended at, duration seconds, end reason (stopped or expired), focus score, distraction count, photo url |
+| session_stretches | id, session id, user id, goal id, started at, ended at (one row per running stretch; weeks count the part of each stretch inside them) |
 | user_statuses | user id, state (locked_in, off_the_clock, resting), last updated |
 | reactions | id, session id, user id, type |
 | weekly_summaries | user id, group id, week start, total seconds, rank (optional cache; Phase 1 computes totals from sessions on read) |

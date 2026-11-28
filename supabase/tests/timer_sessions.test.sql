@@ -7,7 +7,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(40);
 
 -- Arrange: Ana (admin) and Ben share Cert Crew (common goal mode); Cleo is an outsider.
 insert into auth.users (id, email) values
@@ -111,6 +111,14 @@ select results_eq(
 );
 
 select results_eq(
+  $$ select count(*)::int, sum(extract(epoch from st.ended_at - st.started_at))::int
+     from public.session_stretches st join public.sessions s on s.id = st.session_id
+     where s.end_reason = 'stopped' and s.duration_seconds = 5400 $$,
+  $$ values (1, 5400) $$,
+  'ending a session records its running stretch'
+);
+
+select results_eq(
   $$ select state from public.user_statuses where user_id = 'a4000000-0000-0000-0000-000000000001' $$,
   $$ values ('off_the_clock'::text) $$,
   'ending a session sets her status to Off the Clock'
@@ -201,6 +209,14 @@ select results_eq(
      from public.sessions where started_at = now() - interval '3 hours' $$,
   $$ values (14400, 'stopped'::text, true) $$,
   'answering "No" ends the session at the pause, with 2 + 2 hours counted'
+);
+
+select results_eq(
+  $$ select count(*)::int, sum(extract(epoch from st.ended_at - st.started_at))::int
+     from public.session_stretches st join public.sessions s on s.id = st.session_id
+     where s.started_at = now() - interval '3 hours' $$,
+  $$ values (2, 14400) $$,
+  'each pause records the stretch before it, so the paused gaps are never in a stretch'
 );
 
 -- A paused session left alone ends after the owner's local midnight.

@@ -22,7 +22,7 @@ export function CreateGroupForm({ ownTimezone }: CreateGroupFormProps): ReactEle
       <GroupFields
         state={state}
         defaultTimezone={ownTimezone}
-        timezoneHint="The weekly leaderboard resets Monday at midnight in this timezone."
+        timezoneHint="The weekly leaderboard resets Monday at midnight in this timezone. It can't be changed later."
       />
       <SubmitButton isPending={isPending} pendingLabel="Creating…">
         Create group

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { describeError } from "@/lib/errors";
 import { goalErrorMessage } from "@/lib/goals/errors";
 import { validateGoalDetails } from "@/lib/validation/goal";
-import { validateGroup, validateInviteUsername } from "@/lib/validation/group";
+import { validateGroupUpdate, validateInviteUsername } from "@/lib/validation/group";
 import { readString } from "@/lib/validation/shared";
 
 // Actions on a single group. Each checks the user; row-level security and the
@@ -75,6 +75,7 @@ export async function deleteCommonGoal(_prev: FormState, formData: FormData): Pr
   return {};
 }
 
+// The timezone can't change after creation, so it is never read from the form.
 export type UpdateGroupState = FormState<"name" | "description" | "timezone" | "goalMode">;
 
 export async function updateGroup(_prev: UpdateGroupState, formData: FormData): Promise<UpdateGroupState> {
@@ -86,19 +87,18 @@ export async function updateGroup(_prev: UpdateGroupState, formData: FormData): 
   const values = {
     name: readString(formData, "name"),
     description: readString(formData, "description"),
-    timezone: readString(formData, "timezone"),
     goalMode: readString(formData, "goalMode"),
   };
-  const result = validateGroup(values);
+  const result = validateGroupUpdate(values);
   if (!result.isValid) {
     return { fieldErrors: result.fieldErrors, values };
   }
 
   const supabase = await createClient();
-  const { name, description, timezone, goalMode } = result.value;
+  const { name, description, goalMode } = result.value;
   const { data, error } = await supabase
     .from("groups")
-    .update({ name, description, timezone, goal_mode: goalMode })
+    .update({ name, description, goal_mode: goalMode })
     .eq("id", groupId)
     .select("id");
   if (error) {

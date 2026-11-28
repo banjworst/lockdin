@@ -129,8 +129,8 @@ select is_empty(
 );
 
 select is_empty(
-  $$ update public.groups set description = 'Bob was here', timezone = 'UTC' returning id $$,
-  'a regular member cannot change the description or timezone'
+  $$ update public.groups set description = 'Bob was here' returning id $$,
+  'a regular member cannot change the description (no one can change the timezone; see weekly_totals.test.sql)'
 );
 
 select is_empty(
@@ -161,17 +161,16 @@ select results_eq(
 );
 
 select results_eq(
-  $$ update public.groups set description = 'Exam on March 3', timezone = 'America/Denver'
-     returning description, timezone $$,
-  $$ values ('Exam on March 3'::text, 'America/Denver'::text) $$,
-  'an admin can change the description and timezone'
+  $$ update public.groups set description = 'Exam on March 3' returning description $$,
+  $$ values ('Exam on March 3'::text) $$,
+  'an admin can change the description'
 );
 
 select throws_ok(
-  $$ update public.groups set timezone = 'Mars/Olympus' $$,
-  '22023',
+  $$ update public.groups set timezone = 'America/Denver' $$,
+  '42501',
   null,
-  'an admin cannot set an unknown timezone'
+  'an admin cannot change the timezone after creating the group'
 );
 
 select throws_ok(

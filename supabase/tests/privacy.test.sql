@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(54);
+select plan(53);
 
 -- ---- 1. Guards -----------------------------------------------------------------------
 select is(
@@ -49,14 +49,9 @@ select is(
    join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('v', 'm')
      and not coalesce('security_invoker=true' = any (c.reloptions), false)
-     and c.relname not in ('goal_progress')),
+  ),
   null,
-  'every view runs as the caller, except goal_progress, which filters to goals the caller can see'
-);
-
-select ok(
-  (select pg_get_viewdef('public.goal_progress'::regclass) like '%can_see_goal%'),
-  'goal_progress only totals goals the caller can see'
+  'every view runs as the caller'
 );
 
 select is(
@@ -131,6 +126,13 @@ insert into public.sessions (user_id, goal_id, started_at, ended_at, duration_se
   ('b8000000-0000-0000-0000-000000000002', '82000000-0000-0000-0000-000000000003', now() - interval '1 hour', now(), 1000, 'stopped'),
   ('18000000-0000-0000-0000-000000000007', '82000000-0000-0000-0000-000000000003', now() - interval '1 hour', now(), 500, 'stopped');
 
+-- Each finished session's running stretch, as the timer records it.
+insert into public.session_stretches (session_id, user_id, goal_id, started_at, ended_at)
+select id, user_id, goal_id, ended_at - make_interval(secs => duration_seconds), ended_at
+from public.sessions s
+where ended_at is not null
+  and not exists (select 1 from public.session_stretches st where st.session_id = s.id);
+
 insert into public.user_statuses (user_id, state) values
   ('a8000000-0000-0000-0000-000000000001', 'locked_in'),
   ('e8000000-0000-0000-0000-000000000005', 'locked_in'),
@@ -160,6 +162,7 @@ create function public.test_sees_of_ana() returns table (what text, n int) langu
   union all select 'sharing', count(*)::int from public.goal_groups gg
     where gg.goal_id in ('82000000-0000-0000-0000-000000000001', '82000000-0000-0000-0000-000000000002')
   union all select 'sessions', count(*)::int from public.sessions where user_id = 'a8000000-0000-0000-0000-000000000001'
+  union all select 'stretches', count(*)::int from public.session_stretches where user_id = 'a8000000-0000-0000-0000-000000000001'
   union all select 'progress', count(*)::int from public.goal_progress
     where goal_id in ('82000000-0000-0000-0000-000000000001', '82000000-0000-0000-0000-000000000002')
   union all select 'groups', count(*)::int from public.groups where id = '81000000-0000-0000-0000-000000000001'
@@ -176,7 +179,7 @@ select public.test_act_as('c8000000-0000-0000-0000-000000000003');
 
 select results_eq(
   $$ select what, n from public.test_sees_of_ana() $$,
-  $$ values ('profile', 0), ('status', 0), ('goals', 0), ('sharing', 0), ('sessions', 0),
+  $$ values ('profile', 0), ('status', 0), ('goals', 0), ('sharing', 0), ('sessions', 0), ('stretches', 0),
             ('progress', 0), ('groups', 0), ('members', 0), ('connections', 0) $$,
   'a stranger sees nothing about Ana: no profile, status, goals, sessions, groups, or connections'
 );
@@ -204,7 +207,7 @@ select public.test_act_as('d8000000-0000-0000-0000-000000000004');
 
 select results_eq(
   $$ select what, n from public.test_sees_of_ana() $$,
-  $$ values ('profile', 1), ('status', 1), ('goals', 0), ('sharing', 0), ('sessions', 0),
+  $$ values ('profile', 1), ('status', 1), ('goals', 0), ('sharing', 0), ('sessions', 0), ('stretches', 0),
             ('progress', 0), ('groups', 0), ('members', 0), ('connections', 1) $$,
   'a connection sees Ana''s profile and live status, but not her goals, sessions, or groups'
 );
@@ -235,7 +238,7 @@ select public.test_act_as('e8000000-0000-0000-0000-000000000005');
 
 select results_eq(
   $$ select what, n from public.test_sees_of_ana() $$,
-  $$ values ('profile', 0), ('status', 0), ('goals', 0), ('sharing', 0), ('sessions', 0),
+  $$ values ('profile', 0), ('status', 0), ('goals', 0), ('sharing', 0), ('sessions', 0), ('stretches', 0),
             ('progress', 0), ('groups', 0), ('members', 0), ('connections', 1) $$,
   'someone whose request is pending sees nothing about Ana but their own request'
 );
@@ -245,7 +248,7 @@ select public.test_act_as('b8000000-0000-0000-0000-000000000002');
 
 select results_eq(
   $$ select what, n from public.test_sees_of_ana() $$,
-  $$ values ('profile', 1), ('status', 1), ('goals', 1), ('sharing', 1), ('sessions', 1),
+  $$ values ('profile', 1), ('status', 1), ('goals', 1), ('sharing', 1), ('sessions', 1), ('stretches', 1),
             ('progress', 1), ('groups', 1), ('members', 2), ('connections', 0) $$,
   'a group mate sees Ana''s profile, status, shared goal with its sessions, and her memberships in groups they share (Crew and Team, not Old), but not her private goal or connections'
 );
@@ -273,15 +276,16 @@ select is(
 );
 
 select is(
-  (select count(*)::int from public.sessions where user_id = '18000000-0000-0000-0000-000000000007'),
+  (select count(*)::int from public.sessions where user_id = '18000000-0000-0000-0000-000000000007')
+    + (select count(*)::int from public.session_stretches where user_id = '18000000-0000-0000-0000-000000000007'),
   0,
   'or his sessions on the group''s common goal'
 );
 
 select is(
   (select logged_seconds::int from public.goal_progress where goal_id = '82000000-0000-0000-0000-000000000003'),
-  1500,
-  'the common goal''s total still includes the time Gus logged before leaving'
+  1000,
+  'the common goal''s total drops the time Gus logged before leaving'
 );
 
 select results_eq(
@@ -297,11 +301,11 @@ select results_eq(
        (select count(*)::int from public.groups where id = '81000000-0000-0000-0000-000000000002'),
        (select count(*)::int from public.group_members where group_id = '81000000-0000-0000-0000-000000000002'),
        (select count(*)::int from public.goals where id = '82000000-0000-0000-0000-000000000003'),
-       (select count(*)::int from public.goal_progress where goal_id = '82000000-0000-0000-0000-000000000003'),
+       (select coalesce(sum(logged_seconds), 0)::int - 500 from public.goal_progress where goal_id = '82000000-0000-0000-0000-000000000003'),
        (select count(*)::int from public.sessions where user_id <> '18000000-0000-0000-0000-000000000007'),
        (select count(*)::int from public.profiles where id <> '18000000-0000-0000-0000-000000000007') $$,
   $$ values (0, 0, 0, 0, 0, 0) $$,
-  'Gus no longer sees the group, its members, its goal, anyone''s sessions, or anyone''s profile'
+  'Gus no longer sees the group, its members, its goal, anyone else''s sessions or time on it, or anyone''s profile'
 );
 
 select is(

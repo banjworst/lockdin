@@ -3,6 +3,7 @@ import { TextField } from "@/components/ui/text-field";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import type { FormState } from "@/lib/auth/form-state";
 import { GROUP_DESCRIPTION_MAX_LENGTH, GROUP_NAME_MAX_LENGTH, type GoalMode } from "@/lib/groups/constants";
+import { timezoneLabel } from "@/lib/timezones";
 
 type GroupField = "name" | "description" | "timezone" | "goalMode";
 
@@ -13,10 +14,18 @@ interface GroupFieldsProps {
   /** Fallback timezone for a new group: the creator's own. */
   defaultTimezone: string;
   timezoneHint: string;
+  /** Shows the timezone as text: it is set when the group is created and never changes. */
+  isTimezoneLocked?: boolean;
 }
 
-/** Name, description, and timezone inputs shared by the create and edit forms. */
-export function GroupFields({ state, initial, defaultTimezone, timezoneHint }: GroupFieldsProps): ReactElement {
+/** Name, description, timezone, and goal mode inputs shared by the create and edit forms. */
+export function GroupFields({
+  state,
+  initial,
+  defaultTimezone,
+  timezoneHint,
+  isTimezoneLocked = false,
+}: GroupFieldsProps): ReactElement {
   return (
     <>
       <TextField
@@ -48,12 +57,20 @@ export function GroupFields({ state, initial, defaultTimezone, timezoneHint }: G
           </p>
         ) : null}
       </div>
-      <TimezoneSelect
-        defaultValue={state.values?.timezone}
-        initialTimezone={initial?.timezone ?? defaultTimezone}
-        hint={timezoneHint}
-        error={state.fieldErrors?.timezone}
-      />
+      {isTimezoneLocked ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">Timezone</p>
+          <p>{timezoneLabel(initial?.timezone ?? defaultTimezone)}</p>
+          <p className="text-sm text-zinc-500">{timezoneHint}</p>
+        </div>
+      ) : (
+        <TimezoneSelect
+          defaultValue={state.values?.timezone}
+          initialTimezone={initial?.timezone ?? defaultTimezone}
+          hint={timezoneHint}
+          error={state.fieldErrors?.timezone}
+        />
+      )}
       <GoalModeField
         defaultValue={state.values?.goalMode ?? initial?.goalMode ?? "individual"}
         error={state.fieldErrors?.goalMode}

@@ -84,22 +84,23 @@ async function GroupContent({
         />
       ) : null}
 
-      <section aria-labelledby="members-heading" className="flex flex-col gap-3">
-        <h2 id="members-heading" className="font-semibold">
-          Members
-        </h2>
-        <LiveStatusProvider initial={statuses}>
+      {/* The leaderboard reloads when a member starts or stops, so it shares the live statuses. */}
+      <LiveStatusProvider initial={statuses}>
+        <section aria-labelledby="members-heading" className="flex flex-col gap-3">
+          <h2 id="members-heading" className="font-semibold">
+            Members
+          </h2>
           <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
-        </LiveStatusProvider>
-      </section>
+        </section>
 
-      <Leaderboard
-        groupId={group.id}
-        currentUserId={user.id}
-        weeksAgo={readWeeksAgo(query.week)}
-        goalId={goalId}
-        goalOptions={goalOptions}
-      />
+        <Leaderboard
+          groupId={group.id}
+          currentUserId={user.id}
+          weeksAgo={readWeeksAgo(query.week)}
+          goalId={goalId}
+          goalOptions={goalOptions}
+        />
+      </LiveStatusProvider>
 
       {group.goalMode === "common" ? (
         <CommonGoal groupId={group.id} isAdmin={isAdmin} />

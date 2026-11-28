@@ -1,15 +1,30 @@
 import { describe, expect, test } from "vitest";
-import { formatWeekRange, localDay, readWeeksAgo, weekDays } from "./format";
+import { formatWeekRange, localDay, readWeeksAgo, weekDays, weekLabel } from "./format";
 
 describe("readWeeksAgo", () => {
   test.each([
     ["last", 1],
     [undefined, 0],
     ["this", 0],
-    ["2", 0],
+    ["2", 2],
+    ["0", 0],
+    ["-1", 0],
+    ["1.5", 0],
+    ["99999", 0],
+    ["9999", 5200],
     [["last", "last"], 0],
   ] as const)("reads %j as %d", (value, expected) => {
     expect(readWeeksAgo(value)).toBe(expected);
+  });
+});
+
+describe("weekLabel", () => {
+  test.each([
+    [0, "This week"],
+    [1, "Last week"],
+    [3, "3 weeks ago"],
+  ])("labels %d as %s", (weeksAgo, expected) => {
+    expect(weekLabel(weeksAgo)).toBe(expected);
   });
 });
 

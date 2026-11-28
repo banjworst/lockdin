@@ -16,11 +16,30 @@ export interface GroupInput {
   goalMode: GoalMode;
 }
 
+/** A new group: every field, timezone included. */
 export function validateGroup(raw: RawGroupInput): ValidationResult<GroupInput> {
+  const { value, errors } = checkDetails(raw);
+  const timezone = canonicalTimezone(raw.timezone);
+  const allErrors: FieldErrors<GroupInput> = { ...errors };
+  if (!timezone) {
+    allErrors.timezone = "Choose a valid timezone.";
+  }
+  return toResult({ ...value, timezone: timezone ?? "" }, allErrors);
+}
+
+export type RawGroupUpdate = Omit<RawGroupInput, "timezone">;
+export type GroupUpdate = Omit<GroupInput, "timezone">;
+
+/** Editing a group: the timezone is set at creation and can't change (PRD 4.7). */
+export function validateGroupUpdate(raw: RawGroupUpdate): ValidationResult<GroupUpdate> {
+  const { value, errors } = checkDetails(raw);
+  return toResult(value, errors);
+}
+
+function checkDetails(raw: RawGroupUpdate): { value: GroupUpdate; errors: FieldErrors<GroupUpdate> } {
   const name = raw.name.trim();
   const description = raw.description.trim();
-  const timezone = canonicalTimezone(raw.timezone);
-  const errors: FieldErrors<GroupInput> = {};
+  const errors: FieldErrors<GroupUpdate> = {};
 
   if (!name) {
     errors.name = "Enter a group name.";
@@ -30,15 +49,12 @@ export function validateGroup(raw: RawGroupInput): ValidationResult<GroupInput> 
   if (description.length > GROUP_DESCRIPTION_MAX_LENGTH) {
     errors.description = `Use at most ${GROUP_DESCRIPTION_MAX_LENGTH} characters.`;
   }
-  if (!timezone) {
-    errors.timezone = "Choose a valid timezone.";
-  }
   if (raw.goalMode !== "individual" && raw.goalMode !== "common") {
     errors.goalMode = "Choose how the group tracks goals.";
   }
   const goalMode: GoalMode = raw.goalMode === "common" ? "common" : "individual";
 
-  return toResult({ name, description, timezone: timezone ?? "", goalMode }, errors);
+  return { value: { name, description, goalMode }, errors };
 }
 
 /** Normalizes a username typed into the invite box, accepting an optional leading "@". */
