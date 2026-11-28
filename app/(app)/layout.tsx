@@ -1,10 +1,14 @@
 import Link from "next/link";
-import type { ReactElement, ReactNode } from "react";
+import { Suspense, type ReactElement, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/actions";
+import { TimerBarLoader } from "@/components/timer/timer-bar-loader";
 
 /**
  * Shell for signed-in pages. The (app) route group adds this navigation without
  * changing URLs: /dashboard, /groups, and /join stay as they are.
+ *
+ * Layouts stay mounted while you move between pages, so the timer below keeps running
+ * on every signed-in page. It reads request data, so it renders behind a Suspense boundary.
  */
 export default function AppLayout({ children }: { children: ReactNode }): ReactElement {
   return (
@@ -30,6 +34,9 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
           </form>
         </nav>
       </header>
+      <Suspense fallback={null}>
+        <TimerBarLoader />
+      </Suspense>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
     </>
   );

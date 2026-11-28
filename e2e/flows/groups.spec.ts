@@ -124,7 +124,8 @@ test.describe("groups", () => {
     for (const invitee of [ben, cleo]) {
       await ana.page.getByLabel("Invite by username").fill(invitee.username);
       await ana.page.getByRole("button", { name: "Invite", exact: true }).click();
-      await expect(ana.page.getByRole("status").filter({ hasText: "Invite sent" })).toBeVisible();
+      // Match this invitee's message; the previous invite's message may still be showing.
+      await expect(ana.page.getByRole("status").filter({ hasText: `Invite sent to @${invitee.username}.` })).toBeVisible();
       await invitee.page.goto("/groups");
       await invitee.page.getByRole("button", { name: "Accept" }).click();
       await expect(invitee.page).toHaveURL(new RegExp(`${groupPath}$`));

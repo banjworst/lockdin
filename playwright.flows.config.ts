@@ -46,6 +46,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   timeout: 60_000,
+  // Every test signs up fresh users in parallel, and account creation is CPU-heavy in
+  // the local auth server, so a save can briefly take over the default 5 seconds.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: BASE_URL,
     timezoneId: "America/Chicago",

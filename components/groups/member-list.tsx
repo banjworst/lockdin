@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { removeMember, setMemberRole } from "@/app/(app)/groups/[id]/actions";
+import { LiveStatusPill } from "@/components/timer/live-status";
 import { InlineAction } from "@/components/ui/inline-action";
 import type { GroupMember } from "@/lib/groups/queries";
 
@@ -18,15 +19,18 @@ export function MemberList({ groupId, members, currentUserId, isAdmin }: MemberL
         const fields = { groupId, userId: member.userId };
         return (
           <li key={member.userId} className="flex flex-wrap items-center justify-between gap-3 p-3">
-            <div>
-              <p className="font-medium">
-                {member.displayName}
-                {isMe ? <span className="font-normal text-zinc-500"> (you)</span> : null}
-              </p>
-              <p className="text-sm text-zinc-500">
-                @{member.username}
-                {member.role === "admin" ? " · Admin" : ""}
-              </p>
+            <div className="flex items-center gap-3">
+              <div>
+                <p className="font-medium">
+                  {member.displayName}
+                  {isMe ? <span className="font-normal text-zinc-500"> (you)</span> : null}
+                </p>
+                <p className="text-sm text-zinc-500">
+                  @{member.username}
+                  {member.role === "admin" ? " · Admin" : ""}
+                </p>
+              </div>
+              <LiveStatusPill userId={member.userId} />
             </div>
             {isAdmin && !isMe ? (
               <div className="flex flex-wrap gap-2">

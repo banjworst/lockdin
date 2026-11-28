@@ -1,9 +1,11 @@
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { GoalVisibility } from "./constants";
+import { secondsToHours } from "./format";
 
 // Queries run as the signed-in user; row-level security decides which goals come back.
-// Logged hours are 0 until sessions exist (build step 6).
+// Logged hours come from finished sessions (the goal_progress view), counted once per
+// goal however many groups it is shared to.
 
 export interface Goal {
   id: string;
@@ -40,15 +42,32 @@ interface GoalRow {
   visibility: string;
 }
 
-function toGoal(row: GoalRow): Goal {
+type LoggedSeconds = ReadonlyMap<string, number>;
+
+function toGoal(row: GoalRow, logged: LoggedSeconds): Goal {
   return {
     id: row.id,
     title: row.title,
     targetHours: row.target_hours === null ? null : Number(row.target_hours),
     deadline: row.deadline,
     visibility: row.visibility === "private" ? "private" : "groups",
-    loggedHours: 0,
+    loggedHours: secondsToHours(logged.get(row.id) ?? 0),
   };
+}
+
+/** Seconds logged per goal, for the goals given. Goals with no finished sessions are absent. */
+async function loadLoggedSeconds(goalIds: string[]): Promise<LoggedSeconds> {
+  if (goalIds.length === 0) {
+    return new Map();
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("goal_progress").select("goal_id, logged_seconds").in("goal_id", goalIds);
+  if (error) {
+    fail("Failed to load goal progress", error);
+  }
+  return new Map(
+    data.flatMap((row) => (row.goal_id ? [[row.goal_id, Number(row.logged_seconds ?? 0)] as const] : [])),
+  );
 }
 
 const GOAL_COLUMNS = "id, title, target_hours, deadline, visibility";
@@ -64,8 +83,9 @@ export async function listMyGoals(userId: string): Promise<MyGoal[]> {
   if (error) {
     fail("Failed to list goals", error);
   }
+  const logged = await loadLoggedSeconds(data.map((row) => row.id));
   return data.map((row) => ({
-    ...toGoal(row),
+    ...toGoal(row, logged),
     sharedGroups: row.goal_groups.map((link) => ({ id: link.groups.id, name: link.groups.name })),
   }));
 }
@@ -85,8 +105,9 @@ export async function getMyGoal(goalId: string, userId: string): Promise<MyGoal 
   if (!data) {
     return null;
   }
+  const logged = await loadLoggedSeconds([data.id]);
   return {
-    ...toGoal(data),
+    ...toGoal(data, logged),
     sharedGroups: data.goal_groups.map((link) => ({ id: link.groups.id, name: link.groups.name })),
   };
 }
@@ -102,12 +123,13 @@ export async function listGroupGoals(groupId: string, userId: string): Promise<G
   if (error) {
     fail("Failed to list group goals", error);
   }
+  const logged = await loadLoggedSeconds(data.map(({ goals: row }) => row.id));
   // Only personal goals are shared through goal_groups, so each has an owner profile.
   return data.flatMap(({ goals: row }) =>
     row.user_id && row.profiles
       ? [
           {
-            ...toGoal(row),
+            ...toGoal(row, logged),
             ownerId: row.user_id,
             ownerName: row.profiles.display_name,
             ownerUsername: row.profiles.username,
@@ -125,5 +147,8 @@ export async function getGroupCommonGoal(groupId: string): Promise<Goal | null> 
   if (error) {
     fail("Failed to load common goal", error);
   }
-  return data ? toGoal(data) : null;
+  if (!data) {
+    return null;
+  }
+  return toGoal(data, await loadLoggedSeconds([data.id]));
 }

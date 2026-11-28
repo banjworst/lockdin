@@ -6,6 +6,7 @@ import { GoalForm } from "@/components/goals/goal-form";
 import { ProgressBar } from "@/components/goals/progress-bar";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
+import { formatHours } from "@/lib/goals/format";
 import { getMyGoal } from "@/lib/goals/queries";
 import { listMyGroups } from "@/lib/groups/queries";
 import { isUuid } from "@/lib/validation/shared";
@@ -60,7 +61,11 @@ async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Prom
           action={deleteGoal}
           fields={{ goalId: goal.id }}
           label="Delete goal"
-          confirmLabel="Delete permanently"
+          confirmLabel={
+            goal.loggedHours > 0
+              ? `Delete permanently, with its ${formatHours(goal.loggedHours)} logged`
+              : "Delete permanently"
+          }
           pendingLabel="Deleting…"
           tone="danger"
         />

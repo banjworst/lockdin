@@ -201,10 +201,70 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sessions": {
+                  Row: {
+                    "duration_seconds": number,"end_reason": string | null,"ended_at": string | null,"goal_id": string,"id": string,"paused_at": string | null,"running_since": string | null,"started_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id": string,"id"?: string,"paused_at"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id"?: string,"id"?: string,"paused_at"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_goal_id_fkey"
+      columns: ["goal_id"]
+isOneToOne: false
+      referencedRelation: "goals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_statuses": {
+                  Row: {
+                    "state": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "state"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "state"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_statuses_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
-            [_ in never]: never
+            "goal_progress": {
+                  Row: {
+                    "goal_id": string,"logged_seconds": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_goal_id_fkey"
+      columns: ["goal_id"]
+isOneToOne: false
+      referencedRelation: "goals"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_group_invite":
@@ -212,6 +272,9 @@ isOneToOne: false
                            },
 "dismiss_admin_handoff_notice":
 { Args: { "p_group_id": string }; Returns: undefined
+                           },
+"end_session":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "group_pending_invites":
 { Args: { "p_group_id": string }; Returns: {
@@ -237,11 +300,23 @@ isOneToOne: false
 "reset_group_invite_link":
 { Args: { "p_group_id": string }; Returns: string
                            },
+"resume_session":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "save_goal":
 { Args: { "p_deadline"?: string,"p_goal_id"?: string,"p_group_ids": (string)[],"p_target_hours"?: number,"p_title": string,"p_visibility": string }; Returns: string
                            },
 "save_group_goal":
 { Args: { "p_deadline"?: string,"p_group_id": string,"p_target_hours"?: number,"p_title": string }; Returns: string
+                           },
+"set_resting":
+{ Args: { "p_is_resting": boolean }; Returns: undefined
+                           },
+"start_session":
+{ Args: { "p_goal_id": string }; Returns: string
+                           },
+"sync_my_timer":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {

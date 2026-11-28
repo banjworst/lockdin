@@ -50,6 +50,9 @@
 - Maximum 25 members per group
 - Users can also connect with each other directly through friend requests
 - Each group has its own leaderboard and activity feed
+- Group goal mode, chosen by the group's admins:
+  - **Individual** (default): members share their own goals to the group, and everyone in it sees them
+  - **Common**: the group has one common goal that every member logs time toward. While the group is in common mode, members' personal goals shared to it are hidden from the group (not deleted) and reappear if it switches back to individual
 
 ### 4.3 Goals
 
@@ -59,14 +62,24 @@
 - A goal can be shared to any number of groups; hours count once and appear in every group it is shared to
 - Each goal has its own visibility setting, including fully private
 - Progress bar shows hours logged against the target
+- A goal belongs to one user (a personal goal) or to one group (that group's common goal). Each group has at most one common goal, and only group admins can set or delete it
+- You can log time to your own goals, or to the common goal of a group you are in while that group is in common mode
+- Leaving a group, or being removed, unshares your goals from that group
 
 ### 4.4 Timer and Live Status
 
 - Three statuses: Locked In (actively working, timer running), Off the Clock (not working), and Resting (vacation or an extended break)
 - Start and stop timer counts seconds, minutes, and hours
 - Group members see live status in real time
-- Forgotten-timer safeguards: idle reminder and auto-stop after a long session
-- Sessions can be edited or deleted after the fact, with a visible edited marker
+- One session at a time: pick a goal and press Start; the same button ends the session
+- Paused or no session shows as Off the Clock. Resting is set by the user and can't be turned on while a session is open
+- Live status is visible to group mates and connections only
+- "Still Lockd In?" check-in: after 2 hours of running, the timer pauses itself at the 2-hour mark and asks whether the user is still working
+  - **Resume** continues the session; the next check-in comes after another 2 hours of running. The paused gap never counts
+  - **End** ends the session right there
+  - A pause left unanswered ends the session after the user's local midnight, keeping only the time logged before the pause
+- Logged time is final: once a session ends, its duration can't be edited. With no movement data to verify effort, the app measures the session itself (and, on mobile, the focus score) rather than letting users adjust it afterward. Sessions are removed only when their goal is deleted
+- Session duration is the sum of its running stretches, each measured from server start and end timestamps
 
 ### 4.5 Strict Mode and Focus Score
 
@@ -141,13 +154,13 @@ Nothing about a person is visible until two users are connected, either by shari
 | Entity | Key fields |
 | --- | --- |
 | users | id, username, display name, avatar, timezone, created date |
-| groups | id, name, description, owner id, timezone, strict mode required, created date |
+| groups | id, name, description, owner id, timezone, goal mode (individual or common), strict mode required, created date |
 | group_members | group id, user id, role, joined date |
 | connections | user id, user id, status |
-| goals | id, user id, title, target hours, deadline, visibility, strict mode, created date |
+| goals | id, user id or group id (exactly one; group id marks a common goal), title, target hours, deadline, visibility, strict mode, created date |
 | goal_groups | goal id, group id |
-| sessions | id, user id, goal id, start, end, duration, focus score, distraction count, photo url, edited flag |
-| status | user id, current state, active session id, last updated |
+| sessions | id, user id, goal id, started at, running since, paused at, ended at, duration seconds, end reason (stopped or expired), focus score, distraction count, photo url |
+| user_statuses | user id, state (locked_in, off_the_clock, resting), last updated |
 | reactions | id, session id, user id, type |
 | weekly_summaries | user id, group id, week start, total seconds, rank |
 
@@ -190,7 +203,7 @@ Nothing about a person is visible until two users are connected, either by shari
 | --- | --- |
 | Week reset | Monday to Sunday. Group leaderboards use the group's timezone; personal views use the user's own timezone |
 | Timezone | Defaults to device setting; any timezone selectable |
-| Time integrity | Light touch: auto-stop, edited markers, proof photos, and focus score instead of strict policing |
+| Time integrity | Logged time is final and can't be edited; the 2-hour check-in, proof photos, and focus score keep sessions honest |
 | Strict mode | Solo users can enable it for their own goals; group admins can require it for that group's goals only |
 | Web behavior | Timer runs while the tab is open, with no distraction penalty |
 | Goals across groups | One goal can be shared to multiple groups |
@@ -202,6 +215,9 @@ Nothing about a person is visible until two users are connected, either by shari
 | Timer when app is left | Keeps running via Live Activity (iPhone) or ongoing notification (Android) |
 | App name | LockdIn (one word, no E) |
 | Status labels | Locked In, Off the Clock, Resting |
+| Forgotten timers | "Still Lockd In?" pause every 2 hours of running; Resume gives another 2 hours, End stops it; unanswered pauses end after local midnight |
+| Session editing | Not allowed; a finished session's time is final |
+| Group goal mode | Admins choose individual goals or one common goal for the group |
 
 ## 11. Open Questions
 
@@ -240,7 +256,7 @@ This section tells a coding agent exactly where to start. Product rules live in 
 3. Database schema and row-level security policies for users, groups, group members, and connections
 4. Groups: create, invite by username or link, 25-member cap, admin role and group timezone
 5. Goals: create, target hours, visibility, share to groups, progress bar
-6. Timer: start and stop, session saving, live status through Realtime (Locked In, Off the Clock, Resting), auto-stop safeguard
+6. Timer: start and stop, session saving, live status through Realtime (Locked In, Off the Clock, Resting), 2-hour "Still Lockd In?" check-in
 7. Weekly totals and group leaderboard on the group's timezone, Monday to Sunday
 8. Privacy pass: confirm every table enforces connection-based visibility
 

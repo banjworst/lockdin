@@ -22,6 +22,9 @@ The full product spec is in /docs/PRD.md. Read it before building any feature. I
 - Focus score: start at 100, cap at 100. Leaving the app costs 7. A pickup without leaving costs 2. A pickup and an app exit within 60 seconds count as one distraction at the higher penalty. Every clean 25 minutes earns back 3
 - The timer keeps running when the app is left (Live Activity on iPhone, ongoing notification on Android)
 - Leaderboard ranks by hours. Focus score is shown separately
+- Logged time is final: a finished session's duration can't be edited
+- "Still Lockd In?": after 2 hours of running, the timer pauses at the 2-hour mark. Resume gives another 2 hours; End stops the session; an unanswered pause ends after the user's local midnight, keeping only pre-pause time
+- Groups have a goal mode set by admins: individual (members share their own goals) or common (one group goal everyone logs time toward)
 
 ## Conventions
 

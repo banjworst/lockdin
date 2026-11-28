@@ -70,22 +70,55 @@ export async function signOut(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-/** Deletes an account through the LOCAL stack's admin API (simulates account deletion). */
-export async function deleteAccount(email: string): Promise<void> {
+interface LocalAdmin {
+  url: string;
+  headers: Record<string, string>;
+}
+
+/** The LOCAL stack's service-role access, set only by playwright.flows.config.ts. */
+function localAdmin(): LocalAdmin {
   const url = process.env.E2E_LOCAL_SUPABASE_URL;
   const key = process.env.E2E_LOCAL_SERVICE_ROLE_KEY;
   if (!url || !key) {
-    throw new Error("deleteAccount needs the local Supabase settings from playwright.flows.config.ts");
+    throw new Error("This helper needs the local Supabase settings from playwright.flows.config.ts");
   }
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  return { url, headers: { apikey: key, Authorization: `Bearer ${key}` } };
+}
+
+async function findLocalUserId(email: string): Promise<string> {
+  const { url, headers } = localAdmin();
   const list = await fetch(`${url}/auth/v1/admin/users?per_page=1000`, { headers });
   const { users } = (await list.json()) as { users: { id: string; email: string }[] };
   const user = users.find((candidate) => candidate.email === email);
   if (!user) {
     throw new Error(`No local account for ${email}`);
   }
-  const removal = await fetch(`${url}/auth/v1/admin/users/${user.id}`, { method: "DELETE", headers });
+  return user.id;
+}
+
+/** Deletes an account through the LOCAL stack's admin API (simulates account deletion). */
+export async function deleteAccount(email: string): Promise<void> {
+  const { url, headers } = localAdmin();
+  const userId = await findLocalUserId(email);
+  const removal = await fetch(`${url}/auth/v1/admin/users/${userId}`, { method: "DELETE", headers });
   expect(removal.ok).toBe(true);
+}
+
+/**
+ * Moves the user's running session back in time on the LOCAL stack, as if it had been
+ * running that many minutes. Lets tests reach the 2-hour check-in without waiting.
+ */
+export async function backdateRunningSession(email: string, minutes: number): Promise<void> {
+  const { url, headers } = localAdmin();
+  const userId = await findLocalUserId(email);
+  const at = new Date(Date.now() - minutes * 60_000).toISOString();
+  const response = await fetch(`${url}/rest/v1/sessions?user_id=eq.${userId}&running_since=not.is.null`, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ started_at: at, running_since: at }),
+  });
+  expect(response.ok).toBe(true);
+  expect(((await response.json()) as unknown[]).length).toBe(1);
 }
 
 /** Creates a group from the current user's session and returns its URL path. */
@@ -104,7 +137,7 @@ export async function inviteAndAccept(admin: TestUser, invitee: TestUser, groupP
   await admin.page.goto(groupPath);
   await admin.page.getByLabel("Invite by username").fill(invitee.username);
   await admin.page.getByRole("button", { name: "Invite", exact: true }).click();
-  await expect(admin.page.getByRole("status").filter({ hasText: "Invite sent" })).toBeVisible();
+  await expect(admin.page.getByRole("status").filter({ hasText: `Invite sent to @${invitee.username}.` })).toBeVisible();
   await invitee.page.goto("/groups");
   await invitee.page.getByRole("button", { name: "Accept" }).click();
   await expect(invitee.page).toHaveURL(new RegExp(`${groupPath}$`));

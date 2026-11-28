@@ -7,11 +7,13 @@ import { EditGroupForm } from "@/components/groups/edit-group-form";
 import { CommonGoal } from "@/components/groups/common-goal";
 import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
+import { LiveStatusProvider } from "@/components/timer/live-status";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
 import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
 import { leaveOutcome, type LeaveOutcome } from "@/lib/groups/leave-outcome";
 import { getGroupDetail, type AdminHandoffNotice } from "@/lib/groups/queries";
+import { listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
 import { isUuid } from "@/lib/validation/shared";
 import { deleteGroup, dismissAdminNotice, leaveGroup } from "./actions";
@@ -41,6 +43,7 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
     notFound();
   }
   const isAdmin = group.myRole === "admin";
+  const statuses = await listStatuses(group.members.map((member) => member.userId));
 
   return (
     <>
@@ -69,7 +72,9 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
         <h2 id="members-heading" className="font-semibold">
           Members
         </h2>
-        <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
+        <LiveStatusProvider initial={statuses}>
+          <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
+        </LiveStatusProvider>
       </section>
 
       {group.goalMode === "common" ? (
