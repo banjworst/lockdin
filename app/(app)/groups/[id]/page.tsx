@@ -5,22 +5,25 @@ import { Suspense, type ReactElement } from "react";
 import { AdminTools } from "@/components/groups/admin-tools";
 import { EditGroupForm } from "@/components/groups/edit-group-form";
 import { CommonGoal } from "@/components/groups/common-goal";
+import { Leaderboard, type LeaderboardGoalOption } from "@/components/groups/leaderboard";
 import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
+import { listGroupGoals } from "@/lib/goals/queries";
 import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
 import { leaveOutcome, type LeaveOutcome } from "@/lib/groups/leave-outcome";
 import { getGroupDetail, type AdminHandoffNotice } from "@/lib/groups/queries";
 import { listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
 import { isUuid } from "@/lib/validation/shared";
+import { readWeeksAgo } from "@/lib/weeks/format";
 import { deleteGroup, dismissAdminNotice, leaveGroup } from "./actions";
 
 export const metadata: Metadata = { title: "Group · LockdIn" };
 
-export default function GroupPage({ params }: PageProps<"/groups/[id]">): ReactElement {
+export default function GroupPage({ params, searchParams }: PageProps<"/groups/[id]">): ReactElement {
   return (
     <>
       <Link href="/groups" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
@@ -28,14 +31,22 @@ export default function GroupPage({ params }: PageProps<"/groups/[id]">): ReactE
       </Link>
       {/* The URL's id is only known per request, so this renders behind a boundary. */}
       <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-        <GroupContent params={params} />
+        <GroupContent params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function GroupContent({ params }: { params: Promise<{ id: string }> }): Promise<ReactElement> {
-  const { id } = await params;
+type SearchParams = Record<string, string | string[] | undefined>;
+
+async function GroupContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}): Promise<ReactElement> {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const { user } = await requireProfile();
   // Non-members get the same 404 as a group that does not exist, so nothing leaks.
   const group = isUuid(id) ? await getGroupDetail(id, user.id) : null;
@@ -43,7 +54,12 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
     notFound();
   }
   const isAdmin = group.myRole === "admin";
-  const statuses = await listStatuses(group.members.map((member) => member.userId));
+  const [statuses, goalOptions] = await Promise.all([
+    listStatuses(group.members.map((member) => member.userId)),
+    group.goalMode === "individual" ? listGoalOptions(group.id, user.id) : Promise.resolve([]),
+  ]);
+  // Only a goal this group shows can filter its leaderboard; anything else shows all goals.
+  const goalId = goalOptions.find((option) => option.id === query.goal)?.id ?? null;
 
   return (
     <>
@@ -77,6 +93,14 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
         </LiveStatusProvider>
       </section>
 
+      <Leaderboard
+        groupId={group.id}
+        currentUserId={user.id}
+        weeksAgo={readWeeksAgo(query.week)}
+        goalId={goalId}
+        goalOptions={goalOptions}
+      />
+
       {group.goalMode === "common" ? (
         <CommonGoal groupId={group.id} isAdmin={isAdmin} />
       ) : (
@@ -107,6 +131,12 @@ async function GroupContent({ params }: { params: Promise<{ id: string }> }): Pr
       </section>
     </>
   );
+}
+
+/** Goals shared to an individual-mode group, labeled with their owner, for the leaderboard filter. */
+async function listGoalOptions(groupId: string, userId: string): Promise<LeaderboardGoalOption[]> {
+  const goals = await listGroupGoals(groupId, userId);
+  return goals.map((goal) => ({ id: goal.id, label: `${goal.title} · ${goal.isMine ? "You" : goal.ownerName}` }));
 }
 
 function leaveConfirmLabel(outcome: LeaveOutcome): string {

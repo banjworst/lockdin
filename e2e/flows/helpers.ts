@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 /**
  * Call at the top of every flows spec. Skips the file unless it was started through
@@ -148,4 +148,22 @@ export async function inviteAndAccept(admin: TestUser, invitee: TestUser, groupP
   await invitee.page.goto("/groups");
   await invitee.page.getByRole("button", { name: "Accept" }).click();
   await expect(invitee.page).toHaveURL(new RegExp(`${groupPath}$`));
+}
+
+export function timer(page: Page): Locator {
+  return page.getByRole("region", { name: "Timer" });
+}
+
+/** Starts a session from the timer bar, on the given goal or the one already selected. */
+export async function startSession(page: Page, goalLabel?: string): Promise<void> {
+  if (goalLabel) {
+    await timer(page).getByLabel("Goal for this session").selectOption({ label: goalLabel });
+  }
+  await timer(page).getByRole("button", { name: "Start" }).click();
+  await expect(timer(page).getByText("Locked In")).toBeVisible();
+}
+
+export async function endSession(page: Page): Promise<void> {
+  await timer(page).getByRole("button", { name: "End session" }).click();
+  await expect(timer(page).getByText("Off the Clock")).toBeVisible();
 }

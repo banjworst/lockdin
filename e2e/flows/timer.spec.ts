@@ -1,11 +1,17 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { backdateRunningSession, createGroup, createUser, inviteAndAccept, requireLocalSupabase, type TestUser } from "./helpers";
+import {
+  backdateRunningSession,
+  createGroup,
+  createUser,
+  endSession,
+  inviteAndAccept,
+  requireLocalSupabase,
+  startSession,
+  timer,
+  type TestUser,
+} from "./helpers";
 
 requireLocalSupabase();
-
-function timer(page: Page): Locator {
-  return page.getByRole("region", { name: "Timer" });
-}
 
 async function createPrivateGoal(user: TestUser, title: string, targetHours: string): Promise<void> {
   await user.page.goto("/goals/new");
@@ -15,19 +21,6 @@ async function createPrivateGoal(user: TestUser, title: string, targetHours: str
   await user.page.getByRole("radio", { name: /^Private/ }).check();
   await user.page.getByRole("button", { name: "Create goal" }).click();
   await expect(user.page).toHaveURL(/\/goals$/);
-}
-
-async function startSession(page: Page, goalLabel?: string): Promise<void> {
-  if (goalLabel) {
-    await timer(page).getByLabel("Goal for this session").selectOption({ label: goalLabel });
-  }
-  await timer(page).getByRole("button", { name: "Start" }).click();
-  await expect(timer(page).getByText("Locked In")).toBeVisible();
-}
-
-async function endSession(page: Page): Promise<void> {
-  await timer(page).getByRole("button", { name: "End session" }).click();
-  await expect(timer(page).getByText("Off the Clock")).toBeVisible();
 }
 
 function memberRow(page: Page, displayName: string): Locator {

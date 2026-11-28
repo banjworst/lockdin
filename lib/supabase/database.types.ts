@@ -276,6 +276,11 @@ isOneToOne: false
 "end_session":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"group_leaderboard":
+{ Args: { "p_goal_id"?: string,"p_group_id": string,"p_weeks_ago"?: number }; Returns: {
+              "display_name": string,"rank": number,"total_seconds": number,"user_id": string,"username": string,"week_first_day": string,"week_last_day": string
+            }[]
+                           },
 "group_pending_invites":
 { Args: { "p_group_id": string }; Returns: {
               "created_at": string,"invite_id": string,"username": string
@@ -290,6 +295,11 @@ isOneToOne: false
 "my_group_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"group_id": string,"group_name": string,"invite_id": string,"inviter_display_name": string,"member_count": number
+            }[]
+                           },
+"my_weekly_totals":
+{ Args: { "p_weeks_ago"?: number }; Returns: {
+              "goal_id": string,"goal_title": string,"group_name": string,"total_seconds": number
             }[]
                            },
 "preview_group_invite_link":

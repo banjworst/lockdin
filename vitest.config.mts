@@ -24,6 +24,7 @@ export default defineConfig({
         "lib/goals/format.ts",
         "lib/goals/errors.ts",
         "lib/goals/sharing.ts",
+        "lib/weeks/format.ts",
       ],
       exclude: ["**/*.test.ts"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

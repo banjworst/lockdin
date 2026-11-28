@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
+import { WeeklyTotals } from "@/components/goals/weekly-totals";
 import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
 import { listMyGoals } from "@/lib/goals/queries";
@@ -17,7 +18,7 @@ export default function DashboardPage(): ReactElement {
   );
 }
 
-/** Goals at a glance. The timer arrives in build step 6. */
+/** This week's time and goals at a glance. */
 async function DashboardContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile();
   const goals = await listMyGoals(user.id);
@@ -30,6 +31,7 @@ async function DashboardContent(): Promise<ReactElement> {
           @{profile.username} · {timezoneLabel(profile.timezone)}
         </p>
       </header>
+      <WeeklyTotals timezone={profile.timezone} />
       <section aria-labelledby="dashboard-goals" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
           <h2 id="dashboard-goals" className="font-semibold">

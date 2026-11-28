@@ -93,7 +93,7 @@ test.describe("goals", () => {
     await expect(ana.page).toHaveURL(/\/goals$/);
 
     await ben.page.reload();
-    await expect(ben.page.getByText("Half Marathon")).toBeVisible();
+    await expect(ben.page.getByRole("region", { name: "Members' goals" }).getByText("Half Marathon")).toBeVisible();
   });
 
   test("a shared goal needs a group, and bad input is explained", async ({ browser }) => {
