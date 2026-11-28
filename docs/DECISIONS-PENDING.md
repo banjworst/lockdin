@@ -1,5 +1,29 @@
 # Decisions Pending Review
 
+## Answers (2026-11-28)
+
+Reviewed with the owner. Items marked **change** still need building, and the PRD still needs to be updated to match.
+
+| # | Decision |
+|---|---|
+| 1 | Confirmed: only time on goals the group shows counts. |
+| 2 | **Change:** split at midnight. Time before Sunday 23:59:59 (group timezone) counts toward the week the session started in; time after counts toward the new week. |
+| 3 | **Change:** running sessions count live on the leaderboard and weekly totals. |
+| 4 | **Change:** the champion follows the goal filter (each goal has its own champion). Ties still share. |
+| 5 | **Change:** full week-by-week history back to the group's creation. |
+| 6 | Confirmed: zero-time members listed at the bottom with "–". |
+| 7, 9 | Not asked (implementation details); kept as they are. |
+| 8 | **Change:** group timezone is locked after creation (matches PRD 4.7). |
+| 10 | Confirmed: leavers drop off every week, past ones included. |
+| 11 | Confirmed. |
+| 12 | **Change:** build session history, visible to group mates for goals shared to that group, all time. |
+| 13 | **Change:** subtract a leaver's contribution from the common goal total. The security-definer `goal_progress` view can go back to running as the caller. |
+| 14, 16, 17 | Confirmed. |
+| 15 | **Change:** goal visibility becomes Private / Groups / Friends. "Friends" means accepted connections. No public option. |
+| 18 | **Change:** build a small table-based rate limiter (no new dependency). |
+| 19, 20 | Informational, nothing to decide. |
+| 21 | Confirmed: keep console.error. |
+
 Calls made while building the rest of Phase 1 where the PRD didn't give an answer. Each
 one is the simpler option. Confirm or change them; anything changed here should also be
 added to the PRD.

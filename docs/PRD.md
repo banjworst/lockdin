@@ -60,13 +60,16 @@
 - Optional target hours and optional deadline
 - All sessions accumulate under the goal title
 - A goal can be shared to any number of groups; hours count once and appear in every group it is shared to
-- Each goal has its own visibility setting, including fully private
+- Each goal has its own visibility setting:
+  - **Private**: only the owner sees it
+  - **Groups**: members of the groups it is shared to see it
+  - **Friends**: accepted connections see it, in addition to any groups it is shared to. There is no public option
 - Progress bar shows time logged against the target, in hours, minutes, and seconds (for example, "1h 23m 45s of 40h")
 - While a session is running, its elapsed time is included in that goal's progress bar, updating once a minute (the timer itself counts every second)
 - When a session ends, the bar plays a short fill animation showing how much that session added
 - A goal belongs to one user (a personal goal) or to one group (that group's common goal). Each group has at most one common goal, and only group admins can set or delete it
 - You can log time to your own goals, or to the common goal of a group you are in while that group is in common mode
-- Leaving a group, or being removed, unshares your goals from that group
+- Leaving a group, or being removed, unshares your goals from that group and takes your time out of that group's common goal total, so the bar drops by what you contributed
 
 ### 4.4 Timer and Live Status
 
@@ -82,6 +85,7 @@
   - A pause left unanswered ends the session after the user's local midnight, keeping only the time logged before the pause
 - Logged time is final: once a session ends, its duration can't be edited. With no movement data to verify effort, the app measures the session itself (and, on mobile, the focus score) rather than letting users adjust it afterward. Sessions are removed only when their goal is deleted
 - Session duration is the sum of its running stretches, each measured from server start and end timestamps
+- Session history: each user sees all of their own sessions. Group mates see a member's sessions, all time, on goals shared to that group and on the group's common goal. Sessions on private goals are never shown to others; sessions on Friends goals are shown to accepted connections
 
 ### 4.5 Strict Mode and Focus Score
 
@@ -110,9 +114,15 @@ Platform behavior differs:
 
 ### 4.7 Leaderboards and Recaps
 
-- Weekly leaderboard per group ranks members by total hours, with a weekly champion crowned
-- Weeks run Monday to Sunday. The group admin sets one timezone when creating the group, defaulting to the admin's own, and the group leaderboard resets on that clock so every member's week ends at the same moment. Personal dashboards use each user's own timezone
-- Filter by goal or view all goals combined
+- Weekly leaderboard per group ranks members by total hours, with a weekly champion crowned. Ties share the rank and the champion title
+- Only time on goals the group shows counts: its common goal in common mode, or members' goals shared to it in individual mode
+- A running session counts live on the leaderboard and weekly totals, not only once it ends
+- Weeks run Monday to Sunday. The group admin sets one timezone when creating the group, defaulting to the admin's own, and the group leaderboard resets on that clock so every member's week ends at the same moment. The group's timezone can't be changed after creation. Personal dashboards use each user's own timezone
+- A session that runs past Sunday midnight is split there: time before midnight counts toward the week it started in, and time after counts toward the new week
+- Filter by goal or view all goals combined. The champion follows the filter, so each goal has its own champion
+- Members can browse every past week back to the group's creation
+- Members with no time that week are listed at the bottom without a rank
+- A member who leaves a group drops off its leaderboards for every week, past weeks included
 - Weekly recap (Sundays): hours logged, goals advanced, group champion, streak status, and projected finish dates
 - Monthly recap with the same highlights and trends
 
@@ -135,12 +145,13 @@ Platform behavior differs:
 Nothing about a person is visible until two users are connected, either by sharing a group or by accepting a friend request. Profiles do not show goals, hours, or photos to strangers.
 
 - Default visibility: profiles visible only to people who share a group with the user; proof photos visible only to the group the session was logged to
-- Per-goal visibility controls, including fully private goals
+- Per-goal visibility: Private, Groups, or Friends (section 4.3)
 - Users can loosen or tighten defaults in settings
 - Encrypted connections everywhere
 - Row-level security in the database so users can only read data they are allowed to see
 - Private photo storage with expiring links
 - Full account and data deletion on request
+- Rate limits on the app's own server actions (invites, invite links, goal saves, timer), stored in a database table
 
 ## 6. Platforms and Technical Approach
 
@@ -164,7 +175,8 @@ Nothing about a person is visible until two users are connected, either by shari
 | sessions | id, user id, goal id, started at, running since, paused at, ended at, duration seconds, end reason (stopped or expired), focus score, distraction count, photo url |
 | user_statuses | user id, state (locked_in, off_the_clock, resting), last updated |
 | reactions | id, session id, user id, type |
-| weekly_summaries | user id, group id, week start, total seconds, rank |
+| weekly_summaries | user id, group id, week start, total seconds, rank (optional cache; Phase 1 computes totals from sessions on read) |
+| rate_limits | user id, action, window start, count |
 
 ## 8. Release Phases
 
@@ -220,6 +232,15 @@ Nothing about a person is visible until two users are connected, either by shari
 | Forgotten timers | "Still Lockd In?" pause every 2 hours of running; Resume gives another 2 hours, End stops it; unanswered pauses end after local midnight |
 | Session editing | Not allowed; a finished session's time is final |
 | Group goal mode | Admins choose individual goals or one common goal for the group |
+| Group timezone changes | Locked after creation |
+| Week boundary | A session running past Sunday midnight is split at midnight between the two weeks |
+| Live leaderboard | Running sessions count toward the leaderboard and weekly totals |
+| Champion | Follows the goal filter; ties share the title |
+| Leaderboard history | Every week back to the group's creation |
+| Leaving a group | Your time comes out of the common goal's total and you drop off every week's leaderboard |
+| Goal visibility | Private, Groups, or Friends (accepted connections); no public option |
+| Session history | Own sessions for yourself; group mates see sessions on goals shared to the group, all time |
+| Rate limiting | Table-based limiter on server actions; no new dependency |
 
 ## 11. Open Questions
 
@@ -261,6 +282,10 @@ This section tells a coding agent exactly where to start. Product rules live in 
 6. Timer: start and stop, session saving, live status through Realtime (Locked In, Off the Clock, Resting), 2-hour "Still Lockd In?" check-in
 7. Weekly totals and group leaderboard on the group's timezone, Monday to Sunday
 8. Privacy pass: confirm every table enforces connection-based visibility
+9. Leaderboard follow-ups: split sessions at the Monday reset, count running sessions live, champion per goal filter, full week history, lock group timezone after creation, subtract a leaver's time from the common goal
+10. Session history (section 4.4)
+11. Friends goal visibility (section 4.3)
+12. Rate limits on server actions (section 5)
 
 ### 12.4 Conventions
 
@@ -276,5 +301,6 @@ This section tells a coding agent exactly where to start. Product rules live in 
 
 - Two test accounts in one group can see each other's live status and weekly hours
 - A user who is not connected to someone cannot see their goals, sessions, or photos
+- A connection sees only goals marked Friends, and their sessions; never Private or group-only goals
 - Weekly leaderboard resets Monday at midnight in the group's timezone
 - The app is deployed and usable on a phone browser

@@ -14,9 +14,9 @@ The full product spec is in /docs/PRD.md. Read it before building any feature. I
 ## Core rules
 
 - Statuses are exactly: Locked In, Off the Clock, Resting
-- Weeks run Monday to Sunday. Group leaderboards use the group's timezone, set by the admin. Personal views use the user's own timezone
+- Weeks run Monday to Sunday. Group leaderboards use the group's timezone, set by the admin at creation and locked after. A session running past Sunday midnight is split between the two weeks. Personal views use the user's own timezone
 - Maximum 25 members per group
-- Nothing about a user is visible to others until they share a group or are connected. Goals also have their own visibility setting
+- Nothing about a user is visible to others until they share a group or are connected. Goals also have their own visibility setting: Private, Groups, or Friends (accepted connections). No public option
 - One goal can be shared to many groups; its hours count once
 - Strict mode follows the goal, not the person. Solo users can turn it on for their own goals; a group admin can require it only for that group's goals
 - Focus score: start at 100, cap at 100. Leaving the app costs 7. A pickup without leaving costs 2. A pickup and an app exit within 60 seconds count as one distraction at the higher penalty. Every clean 25 minutes earns back 3
