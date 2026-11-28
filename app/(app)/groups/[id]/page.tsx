@@ -8,6 +8,7 @@ import { CommonGoal } from "@/components/groups/common-goal";
 import { Leaderboard, type LeaderboardGoalOption } from "@/components/groups/leaderboard";
 import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
+import { GroupRecentSessions } from "@/components/sessions/group-recent-sessions";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
@@ -47,7 +48,7 @@ async function GroupContent({
   searchParams: Promise<SearchParams>;
 }): Promise<ReactElement> {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const { user } = await requireProfile();
+  const { user, profile } = await requireProfile();
   // Non-members get the same 404 as a group that does not exist, so nothing leaks.
   const group = isUuid(id) ? await getGroupDetail(id, user.id) : null;
   if (!group) {
@@ -107,6 +108,8 @@ async function GroupContent({
       ) : (
         <MemberGoals groupId={group.id} members={group.members} currentUserId={user.id} />
       )}
+
+      <GroupRecentSessions groupId={group.id} currentUserId={user.id} timezone={profile.timezone} />
 
       {isAdmin ? <AdminTools groupId={group.id} memberCount={group.members.length} /> : null}
 

@@ -318,6 +318,11 @@ isOneToOne: false
               "created_at": string,"invite_id": string,"username": string
             }[]
                            },
+"group_session_history":
+{ Args: { "p_before_id"?: string,"p_before_started_at"?: string,"p_group_id": string,"p_limit"?: number }; Returns: {
+              "display_name": string,"duration_seconds": number,"end_reason": string,"ended_at": string,"goal_id": string,"goal_title": string,"session_id": string,"started_at": string,"user_id": string,"username": string
+            }[]
+                           },
 "invite_to_group":
 { Args: { "p_group_id": string,"p_username": string }; Returns: string
                            },
