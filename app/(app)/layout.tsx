@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactElement, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/actions";
+import { LiveProgressProvider } from "@/components/timer/live-progress";
 import { TimerBarLoader } from "@/components/timer/timer-bar-loader";
 
 /**
@@ -9,6 +10,7 @@ import { TimerBarLoader } from "@/components/timer/timer-bar-loader";
  *
  * Layouts stay mounted while you move between pages, so the timer below keeps running
  * on every signed-in page. It reads request data, so it renders behind a Suspense boundary.
+ * LiveProgressProvider lets progress bars on any page include the session that is running.
  */
 export default function AppLayout({ children }: { children: ReactNode }): ReactElement {
   return (
@@ -34,10 +36,13 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
           </form>
         </nav>
       </header>
-      <Suspense fallback={null}>
-        <TimerBarLoader />
-      </Suspense>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
+      {/* Shares the open session with progress bars on the page below the timer. */}
+      <LiveProgressProvider>
+        <Suspense fallback={null}>
+          <TimerBarLoader />
+        </Suspense>
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
+      </LiveProgressProvider>
     </>
   );
 }

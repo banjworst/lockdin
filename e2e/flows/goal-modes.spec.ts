@@ -43,7 +43,7 @@ test.describe("group goal modes", () => {
     await inviteAndAccept(ana, ben, groupPath);
     const section = ben.page.getByRole("region", { name: "Common goal" });
     await expect(section.getByText("Security+ as a team")).toBeVisible();
-    await expect(section.getByText("0 h of 500 h · 0%")).toBeVisible();
+    await expect(section.getByText("0s of 500h · 0%")).toBeVisible();
     await expect(ben.page.getByRole("button", { name: "Edit common goal" })).toHaveCount(0);
     // The common goal is the group's, so it is not on Ben's personal goals page.
     await ben.page.goto("/goals");

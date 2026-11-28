@@ -7,13 +7,15 @@ import { readUuid } from "@/lib/groups/action-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { isKnownTimerError, timerErrorMessage } from "@/lib/timer/errors";
 import { getTimerState, type TimerState } from "@/lib/timer/queries";
-import { readString } from "@/lib/validation/shared";
+import { isUuid, readString } from "@/lib/validation/shared";
 
 export interface TimerActionState {
   timer: TimerState;
   error?: string;
   /** Shown once, e.g. when a paused session already ended on its own. */
   notice?: string;
+  /** Set when this action saw the open session finish, with the time it added to its goal. */
+  ended?: { sessionId: string; goalId: string; addedSeconds: number };
 }
 
 const INTENTS = ["start", "end", "resume", "sync", "rest", "unrest"] as const;
@@ -48,6 +50,34 @@ async function runIntent(intent: Intent, formData: FormData): Promise<RpcResult 
 }
 
 /**
+ * The final duration of a session that was open before this action and is now finished,
+ * for the progress bar's "just added" fill. Null when it is still open or can't be read.
+ */
+async function readEndedSession(
+  sessionId: string | undefined,
+  userId: string,
+): Promise<TimerActionState["ended"] | undefined> {
+  // The id comes back from the browser, so only use it to look up the user's own session.
+  if (!sessionId || !isUuid(sessionId)) {
+    return undefined;
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sessions")
+    .select("goal_id, duration_seconds")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .not("ended_at", "is", null)
+    .maybeSingle();
+  if (error) {
+    // Only the animation depends on this, so log and carry on.
+    console.error(`Failed to read ended session: ${describeError(error)}`);
+    return undefined;
+  }
+  return data ? { sessionId, goalId: data.goal_id, addedSeconds: data.duration_seconds } : undefined;
+}
+
+/**
  * Every timer button posts here with an `intent`: start (with goalId), end, resume,
  * sync (apply the check-in pause), rest, or unrest. Returns the fresh timer state.
  */
@@ -75,5 +105,7 @@ export async function timerAction(prev: TimerActionState, formData: FormData): P
     intent === "resume" && result.data === false
       ? "That session already ended, so its time before the pause was saved."
       : undefined;
-  return { timer, notice };
+  const previous = prev.timer.session;
+  const ended = previous && timer.session?.id !== previous.id ? await readEndedSession(previous.id, user.id) : undefined;
+  return { timer, notice, ended };
 }

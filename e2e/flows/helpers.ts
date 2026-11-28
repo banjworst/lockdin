@@ -105,13 +105,20 @@ export async function deleteAccount(email: string): Promise<void> {
 }
 
 /**
+ * The test machine's clock and the database's clock (in Docker) can differ by a moment,
+ * so backdates add this much, or a session could end a second short of the minutes asked for.
+ */
+const CLOCK_SKEW_MARGIN_MS = 5_000;
+
+/**
  * Moves the user's running session back in time on the LOCAL stack, as if it had been
- * running that many minutes. Lets tests reach the 2-hour check-in without waiting.
+ * running that many minutes (plus a few seconds of margin). Lets tests reach the 2-hour
+ * check-in without waiting.
  */
 export async function backdateRunningSession(email: string, minutes: number): Promise<void> {
   const { url, headers } = localAdmin();
   const userId = await findLocalUserId(email);
-  const at = new Date(Date.now() - minutes * 60_000).toISOString();
+  const at = new Date(Date.now() - minutes * 60_000 - CLOCK_SKEW_MARGIN_MS).toISOString();
   const response = await fetch(`${url}/rest/v1/sessions?user_id=eq.${userId}&running_since=not.is.null`, {
     method: "PATCH",
     headers: { ...headers, "Content-Type": "application/json", Prefer: "return=representation" },

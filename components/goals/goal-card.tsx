@@ -27,7 +27,7 @@ export function GoalCard({ goal, href, subtitle }: GoalCardProps): ReactElement 
           {goal.deadline ? <span>Due {formatDeadline(goal.deadline)}</span> : null}
         </div>
       </div>
-      <ProgressBar loggedHours={goal.loggedHours} targetHours={goal.targetHours} />
+      <ProgressBar goalId={goal.id} loggedSeconds={goal.loggedSeconds} targetHours={goal.targetHours} />
     </>
   );
   const className = "flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800";

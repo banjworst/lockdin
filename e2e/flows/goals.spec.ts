@@ -49,7 +49,7 @@ test.describe("goals", () => {
     const card = solo.page.getByRole("listitem").filter({ hasText: "Learn Spanish" });
     await expect(card.getByText("Only you", { exact: true })).toBeVisible();
     await expect(card.getByText("Due Mar 1, 2027")).toBeVisible();
-    await expect(card.getByText("0 h of 40 h · 0%")).toBeVisible();
+    await expect(card.getByText("0s of 40h · 0%")).toBeVisible();
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 

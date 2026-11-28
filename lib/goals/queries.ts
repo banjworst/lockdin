@@ -1,10 +1,9 @@
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { GoalVisibility } from "./constants";
-import { secondsToHours } from "./format";
 
 // Queries run as the signed-in user; row-level security decides which goals come back.
-// Logged hours come from finished sessions (the goal_progress view), counted once per
+// Logged time (in seconds) comes from finished sessions (the goal_progress view), counted once per
 // goal however many groups it is shared to.
 
 export interface Goal {
@@ -13,7 +12,7 @@ export interface Goal {
   targetHours: number | null;
   deadline: string | null;
   visibility: GoalVisibility;
-  loggedHours: number;
+  loggedSeconds: number;
 }
 
 export interface MyGoal extends Goal {
@@ -51,7 +50,7 @@ function toGoal(row: GoalRow, logged: LoggedSeconds): Goal {
     targetHours: row.target_hours === null ? null : Number(row.target_hours),
     deadline: row.deadline,
     visibility: row.visibility === "private" ? "private" : "groups",
-    loggedHours: secondsToHours(logged.get(row.id) ?? 0),
+    loggedSeconds: logged.get(row.id) ?? 0,
   };
 }
 

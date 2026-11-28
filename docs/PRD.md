@@ -61,7 +61,9 @@
 - All sessions accumulate under the goal title
 - A goal can be shared to any number of groups; hours count once and appear in every group it is shared to
 - Each goal has its own visibility setting, including fully private
-- Progress bar shows hours logged against the target
+- Progress bar shows time logged against the target, in hours, minutes, and seconds (for example, "1h 23m 45s of 40h")
+- While a session is running, its elapsed time is included in that goal's progress bar, updating once a minute (the timer itself counts every second)
+- When a session ends, the bar plays a short fill animation showing how much that session added
 - A goal belongs to one user (a personal goal) or to one group (that group's common goal). Each group has at most one common goal, and only group admins can set or delete it
 - You can log time to your own goals, or to the common goal of a group you are in while that group is in common mode
 - Leaving a group, or being removed, unshares your goals from that group

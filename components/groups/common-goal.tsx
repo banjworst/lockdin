@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { deleteCommonGoal } from "@/app/(app)/groups/[id]/actions";
 import { GoalCard } from "@/components/goals/goal-card";
 import { InlineAction } from "@/components/ui/inline-action";
-import { formatHours } from "@/lib/goals/format";
+import { formatDuration } from "@/lib/goals/format";
 import { getGroupCommonGoal } from "@/lib/goals/queries";
 import { CommonGoalForm } from "./common-goal-form";
 
@@ -44,8 +44,8 @@ export async function CommonGoal({ groupId, isAdmin }: CommonGoalProps): Promise
               fields={{ groupId, goalId: goal.id }}
               label="Remove common goal"
               confirmLabel={
-                goal.loggedHours > 0
-                  ? `Remove for everyone, with the ${formatHours(goal.loggedHours)} the group logged`
+                goal.loggedSeconds > 0
+                  ? `Remove for everyone, with the ${formatDuration(goal.loggedSeconds)} the group logged`
                   : "Remove for everyone"
               }
               pendingLabel="Removing…"

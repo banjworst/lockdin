@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useState, type ReactElement } from "react";
+import { startTransition, useActionState, useEffect, useLayoutEffect, useState, type ReactElement } from "react";
 import { timerAction, type TimerActionState } from "@/app/(app)/timer/actions";
 import { buttonClass } from "@/components/ui/button-styles";
+import { floorToMinute } from "@/lib/goals/format";
 import { formatClock, viewTimer, type TimerView } from "@/lib/timer/clock";
 import type { LoggableGoal, TimerState } from "@/lib/timer/queries";
+import { useLiveProgress } from "./live-progress";
 import { StatusPill } from "./status-pill";
 import { StillLockedInDialog } from "./still-locked-in-dialog";
 
@@ -50,6 +52,16 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
   const isPaused = view?.phase === "paused";
   // The browser saw the 2-hour mark before the server recorded it.
   const needsSync = isPaused && session?.runningSince != null;
+
+  // Progress bars include the open session, a minute at a time. A layout effect, so a bar
+  // never paints the finished session twice (once from the server, once as live time).
+  const { publish } = useLiveProgress();
+  const liveGoalId = session?.goalId ?? null;
+  const liveSeconds = view ? floorToMinute(view.elapsedSeconds) : 0;
+  const ended = state.ended ?? null;
+  useLayoutEffect(() => {
+    publish({ live: liveGoalId ? { goalId: liveGoalId, elapsedSeconds: liveSeconds } : null, ended });
+  }, [publish, liveGoalId, liveSeconds, ended]);
 
   useEffect(() => {
     if (!needsSync) {

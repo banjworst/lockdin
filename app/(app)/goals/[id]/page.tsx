@@ -6,7 +6,7 @@ import { GoalForm } from "@/components/goals/goal-form";
 import { ProgressBar } from "@/components/goals/progress-bar";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
-import { formatHours } from "@/lib/goals/format";
+import { formatDuration } from "@/lib/goals/format";
 import { getMyGoal } from "@/lib/goals/queries";
 import { listMyGroups } from "@/lib/groups/queries";
 import { isUuid } from "@/lib/validation/shared";
@@ -43,7 +43,7 @@ async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Prom
     <>
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold">{goal.title}</h1>
-        <ProgressBar loggedHours={goal.loggedHours} targetHours={goal.targetHours} />
+        <ProgressBar goalId={goal.id} loggedSeconds={goal.loggedSeconds} targetHours={goal.targetHours} />
       </header>
       <GoalForm
         groups={groups.map((group) => ({ id: group.id, name: group.name, goalMode: group.goalMode }))}
@@ -62,8 +62,8 @@ async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Prom
           fields={{ goalId: goal.id }}
           label="Delete goal"
           confirmLabel={
-            goal.loggedHours > 0
-              ? `Delete permanently, with its ${formatHours(goal.loggedHours)} logged`
+            goal.loggedSeconds > 0
+              ? `Delete permanently, with its ${formatDuration(goal.loggedSeconds)} logged`
               : "Delete permanently"
           }
           pendingLabel="Deleting…"
