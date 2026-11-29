@@ -37,6 +37,14 @@ The full product spec is in /docs/PRD.md. Read it before building any feature. I
 - Secrets live in environment variables, never in the repo
 - Ask before adding a new dependency
 
+## Testing (keep it fast)
+
+- While working: run only the unit tests related to the files you changed (`npx vitest run <path>`) and lint.
+- Run `npm run test:db` only when a migration or SQL function changed.
+- Run e2e tests (`test:e2e`, `test:e2e:flows`) and `npm run build` once at the end of a step, before committing, not after every change.
+- Run e2e on the desktop project only during a step (`--project=desktop`); run both desktop and mobile once per phase or before a deploy.
+- Never skip the database tests when privacy or RLS rules change.
+
 ## Current phase
 
 Phase 1 (MVP): accounts, groups, goals, timer with live status, weekly totals, leaderboard, privacy rules. See section 12.3 of the PRD for the build order. Do not build Phase 2 or 3 features yet.
