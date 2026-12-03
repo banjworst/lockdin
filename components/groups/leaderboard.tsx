@@ -1,14 +1,11 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { buttonClass } from "@/components/ui/button-styles";
 import { formatWeekRange, weekLabel, type WeeksAgo } from "@/lib/weeks/format";
 import { getGroupLeaderboard, type LeaderboardRow } from "@/lib/weeks/queries";
+import { LeaderboardGoalFilter, type LeaderboardGoalOption } from "./leaderboard-goal-filter";
 import { LiveLeaderboard } from "./live-leaderboard";
 
-export interface LeaderboardGoalOption {
-  id: string;
-  label: string;
-}
+export type { LeaderboardGoalOption };
 
 interface LeaderboardProps {
   groupId: string;
@@ -69,7 +66,7 @@ export async function Leaderboard({
       </div>
 
       {goalOptions.length > 0 ? (
-        <GoalFilter basePath={basePath} weeksAgo={weeksAgo} goalId={goalId} options={goalOptions} />
+        <LeaderboardGoalFilter basePath={basePath} weeksAgo={weeksAgo} goalId={goalId} options={goalOptions} />
       ) : null}
 
       {lastWeekChampions.length > 0 ? (
@@ -119,39 +116,5 @@ function WeekLink({ href, label }: { href: string | null; label: string }): Reac
     <Link href={href} scroll={false} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
       {label}
     </Link>
-  );
-}
-
-interface GoalFilterProps {
-  basePath: string;
-  weeksAgo: WeeksAgo;
-  goalId: string | null;
-  options: LeaderboardGoalOption[];
-}
-
-/** A plain GET form, so the filter works before any JavaScript loads. */
-function GoalFilter({ basePath, weeksAgo, goalId, options }: GoalFilterProps): ReactElement {
-  return (
-    <form action={basePath} className="flex flex-wrap items-center gap-2 text-sm">
-      {weeksAgo > 0 ? <input type="hidden" name="week" value={weeksAgo} /> : null}
-      <label className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="shrink-0 text-zinc-600 dark:text-zinc-400">Goal</span>
-        <select
-          name="goal"
-          defaultValue={goalId ?? ""}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          <option value="">All goals</option>
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="submit" className={buttonClass("secondary", "sm")}>
-        Show
-      </button>
-    </form>
   );
 }

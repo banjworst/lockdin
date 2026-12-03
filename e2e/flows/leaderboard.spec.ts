@@ -68,7 +68,6 @@ test.describe("weekly leaderboard", () => {
 
     // Filter to one goal: only Ben's Gym time counts.
     await leaderboard(ben.page).getByLabel("Goal").selectOption({ label: "Gym · You" });
-    await leaderboard(ben.page).getByRole("button", { name: "Show" }).click();
     await expect(ben.page).toHaveURL(/\?goal=/);
     await expect(row(ben.page, "Ben (you)")).toContainText("#1");
     await expect(row(ben.page, "Ana")).toContainText("–");
