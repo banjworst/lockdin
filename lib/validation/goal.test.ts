@@ -34,6 +34,14 @@ describe("validateGoal", () => {
     });
   });
 
+  test("accepts a Friends goal with or without groups", () => {
+    const alone = validateGoal({ ...VALID, visibility: "friends", groupIds: [] });
+    const withGroups = validateGoal({ ...VALID, visibility: "friends" });
+
+    expect(alone.isValid && alone.value).toMatchObject({ visibility: "friends", groupIds: [] });
+    expect(withGroups.isValid && withGroups.value).toMatchObject({ visibility: "friends", groupIds: [GROUP_A] });
+  });
+
   test("keeps the groups of a private goal so sharing comes back if it is made public again", () => {
     const result = validateGoal({ ...VALID, visibility: "private" });
 
@@ -80,7 +88,7 @@ describe("validateGoal", () => {
   });
 
   test("requires at least one group for a shared goal", () => {
-    expect(errorsFor({ groupIds: [] }).groupIds).toBe("Pick at least one group, or make the goal private.");
+    expect(errorsFor({ groupIds: [] }).groupIds).toBe("Pick at least one group, or choose Friends or Private.");
   });
 
   test("rejects group ids that are not UUIDs", () => {

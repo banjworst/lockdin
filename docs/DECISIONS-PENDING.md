@@ -76,9 +76,11 @@ along the way:
 14. **A pending connection request shows the requester's profile, but not their live
     status.** You see who is asking (name and username), but not whether they're Locked In
     until you accept. Live status is for group mates and accepted connections (PRD 4.4).
-15. **Accepted connections see profile and live status only, never goals.** Goal
-    visibility is "private" or "the groups it's shared to", so a friend outside your groups
-    sees no goals. PRD 5 mentions loosening defaults in settings later.
+15. **Accepted connections see profile and live status, plus goals marked Friends.**
+    *Updated in step 11:* goals marked Friends, with their sessions, are visible to accepted
+    connections as well as to the groups they're shared to. Private and group-only goals
+    stay hidden from friends, and a friend outside your groups never sees which groups a
+    goal is shared to. PRD 5 mentions loosening defaults in settings later.
 16. **Group mates can see each other's timezone** (it's on the profile row). It isn't
     shown in the UI. Left as is.
 17. **Inviting by username tells a group admin whether that username exists** ("No one

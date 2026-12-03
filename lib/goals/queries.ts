@@ -1,6 +1,6 @@
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import type { GoalVisibility } from "./constants";
+import { parseVisibility, type GoalVisibility } from "./constants";
 
 // Queries run as the signed-in user; row-level security decides which goals come back.
 // Logged time (in seconds) comes from finished sessions (the goal_progress view), counted once per
@@ -49,7 +49,7 @@ function toGoal(row: GoalRow, logged: LoggedSeconds): Goal {
     title: row.title,
     targetHours: row.target_hours === null ? null : Number(row.target_hours),
     deadline: row.deadline,
-    visibility: row.visibility === "private" ? "private" : "groups",
+    visibility: parseVisibility(row.visibility) ?? "private",
     loggedSeconds: logged.get(row.id) ?? 0,
   };
 }
@@ -150,4 +150,22 @@ export async function getGroupCommonGoal(groupId: string): Promise<Goal | null> 
     return null;
   }
   return toGoal(data, await loadLoggedSeconds([data.id]));
+}
+
+/**
+ * Another person's goals that the user is allowed to see, newest first: their Friends
+ * goals for a friend, plus any shared to groups the two are both in.
+ */
+export async function listVisibleGoalsOf(ownerId: string): Promise<Goal[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("goals")
+    .select(GOAL_COLUMNS)
+    .eq("user_id", ownerId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    fail("Failed to list a person's goals", error);
+  }
+  const logged = await loadLoggedSeconds(data.map((row) => row.id));
+  return data.map((row) => toGoal(row, logged));
 }

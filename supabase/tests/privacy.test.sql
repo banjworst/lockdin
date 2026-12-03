@@ -389,7 +389,8 @@ select results_eq(
        (select display_name from public.profiles where id = 'a8000000-0000-0000-0000-000000000001'),
        (select count(*)::int from public.goals where user_id = 'a8000000-0000-0000-0000-000000000001'),
        (select count(*)::int from public.group_members where group_id = '81000000-0000-0000-0000-000000000001'),
-       (select count(*)::int from public.connections) $$,
+       (select count(*)::int from public.connections
+        where 'a8000000-0000-0000-0000-000000000001' in (requester_id, addressee_id)) $$,
   $$ values ('Ana'::text, 2, 2, 3) $$,
   'but none of them change anything'
 );

@@ -329,6 +329,11 @@ isOneToOne: false
 "join_group_with_link":
 { Args: { "p_token": string }; Returns: string
                            },
+"my_connections":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "connection_id": string,"created_at": string,"direction": string,"display_name": string,"status": string,"user_id": string,"username": string
+            }[]
+                           },
 "my_group_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"group_id": string,"group_name": string,"invite_id": string,"inviter_display_name": string,"member_count": number
@@ -355,6 +360,9 @@ isOneToOne: false
                            },
 "save_group_goal":
 { Args: { "p_deadline"?: string,"p_group_id": string,"p_target_hours"?: number,"p_title": string }; Returns: string
+                           },
+"send_connection_request":
+{ Args: { "p_username": string }; Returns: string
                            },
 "set_resting":
 { Args: { "p_is_resting": boolean }; Returns: undefined

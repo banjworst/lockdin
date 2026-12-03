@@ -26,6 +26,9 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
           <Link href="/groups" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
             Groups
           </Link>
+          <Link href="/friends" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+            Friends
+          </Link>
           <Link href="/sessions" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
             History
           </Link>

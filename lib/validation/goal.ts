@@ -1,4 +1,9 @@
-import { GOAL_TARGET_HOURS_MAX, GOAL_TITLE_MAX_LENGTH, type GoalVisibility } from "@/lib/goals/constants";
+import {
+  GOAL_TARGET_HOURS_MAX,
+  GOAL_TITLE_MAX_LENGTH,
+  parseVisibility,
+  type GoalVisibility,
+} from "@/lib/goals/constants";
 import { isUuid, toResult, type FieldErrors, type ValidationResult } from "./shared";
 
 export interface RawGoalInput {
@@ -88,20 +93,21 @@ export function validateGoalDetails(raw: RawGoalDetails): ValidationResult<GoalD
 
 export function validateGoal(raw: RawGoalInput): ValidationResult<GoalInput> {
   const details = validateGoalDetails(raw);
-  const visibility: GoalVisibility = raw.visibility === "private" ? "private" : "groups";
+  const parsedVisibility = parseVisibility(raw.visibility);
+  const visibility: GoalVisibility = parsedVisibility ?? "groups";
   const groupIds = [...new Set(raw.groupIds)];
   const errors: FieldErrors<GoalInput> = details.isValid ? {} : { ...details.fieldErrors };
   const { title, targetHours, deadline } = details.isValid
     ? details.value
     : { title: raw.title.trim(), targetHours: null, deadline: null };
 
-  if (raw.visibility !== "private" && raw.visibility !== "groups") {
+  if (!parsedVisibility) {
     errors.visibility = "Choose who can see this goal.";
   }
   if (groupIds.some((id) => !isUuid(id))) {
     errors.groupIds = "Something went wrong with the groups you picked. Reload and try again.";
   } else if (visibility === "groups" && groupIds.length === 0) {
-    errors.groupIds = "Pick at least one group, or make the goal private.";
+    errors.groupIds = "Pick at least one group, or choose Friends or Private.";
   }
 
   return toResult<GoalInput>({ title, targetHours, deadline, visibility, groupIds }, errors);

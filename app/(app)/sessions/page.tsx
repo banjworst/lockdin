@@ -3,7 +3,7 @@ import { Suspense, type ReactElement } from "react";
 import { OlderSessionsLink, SessionList } from "@/components/sessions/session-list";
 import { requireProfile } from "@/lib/auth/session";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
-import { listMySessions } from "@/lib/sessions/queries";
+import { listUserSessions } from "@/lib/sessions/queries";
 
 export const metadata: Metadata = { title: "History · LockdIn" };
 
@@ -23,7 +23,7 @@ async function HistoryContent({
 }): Promise<ReactElement> {
   const [{ user, profile }, query] = await Promise.all([requireProfile("/sessions"), searchParams]);
   const before = readCursor(query.before);
-  const page = await listMySessions(user.id, before);
+  const page = await listUserSessions(user.id, before);
 
   return (
     <>

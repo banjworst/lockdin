@@ -103,7 +103,7 @@ test.describe("goals", () => {
 
     await fillGoalForm(ana.page, { title: "GRE", visibility: "Groups" });
     await ana.page.getByRole("button", { name: "Create goal" }).click();
-    await expect(ana.page.getByText("Pick at least one group, or make the goal private.")).toBeVisible();
+    await expect(ana.page.getByText("Pick at least one group, or choose Friends or Private.")).toBeVisible();
 
     // The browser itself blocks a target over the limit (the server checks it too).
     const target = ana.page.getByLabel("Target hours (optional)");

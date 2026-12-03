@@ -5,7 +5,12 @@ import { saveGoal, type GoalFormState } from "@/app/(app)/goals/actions";
 import { FormAlert } from "@/components/ui/form-alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
-import { GOAL_TARGET_HOURS_MAX, GOAL_TITLE_MAX_LENGTH, type GoalVisibility } from "@/lib/goals/constants";
+import {
+  GOAL_TARGET_HOURS_MAX,
+  GOAL_TITLE_MAX_LENGTH,
+  parseVisibility,
+  type GoalVisibility,
+} from "@/lib/goals/constants";
 import type { GoalMode } from "@/lib/groups/constants";
 
 const INITIAL_STATE: GoalFormState = {};
@@ -33,7 +38,7 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
   const hasIndividualGroups = groups.some((group) => group.goalMode === "individual");
   const startingVisibility: GoalVisibility = goal?.visibility ?? (hasGroups ? "groups" : "private");
   const [visibility, setVisibility] = useState<GoalVisibility>(
-    values?.visibility === "private" || values?.visibility === "groups" ? values.visibility : startingVisibility,
+    parseVisibility(values?.visibility) ?? startingVisibility,
   );
   const checkedGroupIds = new Set(values?.groupIds !== undefined ? values.groupIds.split(",") : (goal?.groupIds ?? []));
 
@@ -88,6 +93,13 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
           isDisabled={!hasGroups}
         />
         <VisibilityOption
+          value="friends"
+          checked={visibility === "friends"}
+          onSelect={setVisibility}
+          title="Friends"
+          description={hasGroups ? "Your friends, plus members of any groups you pick." : "Your friends."}
+        />
+        <VisibilityOption
           value="private"
           checked={visibility === "private"}
           onSelect={setVisibility}
@@ -100,8 +112,10 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
       </fieldset>
 
       {/* Hidden, not removed, while private: picks are kept and come back if shared again. */}
-      <fieldset hidden={visibility !== "groups"} className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Share to</legend>
+      <fieldset hidden={visibility === "private" || !hasGroups} className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">
+          {visibility === "friends" ? "Also share to (optional)" : "Share to"}
+        </legend>
         {groups.map((group) =>
           group.goalMode === "common" ? (
             <label key={group.id} className="flex items-center gap-2 text-zinc-500">

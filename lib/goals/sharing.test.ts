@@ -15,4 +15,9 @@ describe("sharingLabel", () => {
   test("says when a shared goal is in no groups (e.g. after leaving them all)", () => {
     expect(sharingLabel({ visibility: "groups", sharedGroups: [] })).toBe("Not shared to any group");
   });
+
+  test("a Friends goal names friends first, then any groups", () => {
+    expect(sharingLabel({ visibility: "friends", sharedGroups: [] })).toBe("Friends");
+    expect(sharingLabel({ visibility: "friends", sharedGroups: [{ name: "Gym" }] })).toBe("Friends and Gym");
+  });
 });

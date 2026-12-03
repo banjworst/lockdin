@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { GOAL_VISIBILITY_LABELS } from "@/lib/goals/constants";
 import { formatDeadline } from "@/lib/goals/format";
 import type { Goal } from "@/lib/goals/queries";
 import { ProgressBar } from "./progress-bar";
@@ -21,8 +22,10 @@ export function GoalCard({ goal, href, subtitle }: GoalCardProps): ReactElement 
           {subtitle ? <p className="text-sm text-zinc-500">{subtitle}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-zinc-500">
-          {goal.visibility === "private" ? (
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">Private</span>
+          {goal.visibility !== "groups" ? (
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">
+              {GOAL_VISIBILITY_LABELS[goal.visibility]}
+            </span>
           ) : null}
           {goal.deadline ? <span>Due {formatDeadline(goal.deadline)}</span> : null}
         </div>

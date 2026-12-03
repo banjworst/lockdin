@@ -1,0 +1,106 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactElement } from "react";
+import { GoalCard } from "@/components/goals/goal-card";
+import { OlderSessionsLink, SessionList } from "@/components/sessions/session-list";
+import { LiveStatusPill, LiveStatusProvider } from "@/components/timer/live-status";
+import { InlineAction } from "@/components/ui/inline-action";
+import { requireProfile } from "@/lib/auth/session";
+import { getFriend } from "@/lib/friends/queries";
+import { listVisibleGoalsOf } from "@/lib/goals/queries";
+import { readCursor, writeCursor } from "@/lib/sessions/format";
+import { listUserSessions } from "@/lib/sessions/queries";
+import { listStatuses } from "@/lib/timer/queries";
+import { removeConnection } from "../actions";
+
+export const metadata: Metadata = { title: "Friend · LockdIn" };
+
+export default function FriendPage({ params, searchParams }: PageProps<"/friends/[username]">): ReactElement {
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <FriendContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/** A friend's live status, the goals they let you see, and those goals' sessions. */
+async function FriendContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ username: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<ReactElement> {
+  const [{ username }, query] = await Promise.all([params, searchParams]);
+  const { profile } = await requireProfile();
+  // Anyone who isn't an accepted friend gets the same 404 as a username that doesn't exist.
+  const friend = await getFriend(decodeURIComponent(username));
+  if (!friend) {
+    notFound();
+  }
+  const before = readCursor(query.before);
+  const [goals, page, statuses] = await Promise.all([
+    listVisibleGoalsOf(friend.userId),
+    listUserSessions(friend.userId, before),
+    listStatuses([friend.userId]),
+  ]);
+  const basePath = `/friends/${friend.username}`;
+
+  return (
+    <LiveStatusProvider initial={statuses}>
+      <Link href="/friends" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+        ← Friends
+      </Link>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">{friend.displayName}</h1>
+            <p className="text-sm text-zinc-500">@{friend.username}</p>
+          </div>
+          <LiveStatusPill userId={friend.userId} />
+        </div>
+        <InlineAction
+          action={removeConnection}
+          fields={{ connectionId: friend.connectionId }}
+          label="Unfriend"
+          pendingLabel="Removing…"
+          tone="quiet"
+          confirmLabel={`Unfriend ${friend.displayName}`}
+        />
+      </header>
+
+      {before ? null : (
+        <section aria-labelledby="goals-heading" className="flex flex-col gap-3">
+          <h2 id="goals-heading" className="font-semibold">
+            Goals
+          </h2>
+          {goals.length === 0 ? (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              {friend.displayName} hasn&apos;t shared any goals with friends yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {goals.map((goal) => (
+                <GoalCard key={goal.id} goal={goal} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="sessions-heading" className="flex flex-col gap-3">
+        <h2 id="sessions-heading" className="font-semibold">
+          Sessions
+        </h2>
+        <SessionList
+          sessions={page.sessions}
+          timezone={profile.timezone}
+          nowMs={page.loadedAtMs}
+          emptyMessage={before ? "No older sessions." : "No sessions on these goals yet."}
+        />
+        <OlderSessionsLink href={page.next ? `${basePath}?before=${encodeURIComponent(writeCursor(page.next))}` : null} />
+      </section>
+    </LiveStatusProvider>
+  );
+}

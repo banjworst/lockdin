@@ -89,8 +89,11 @@ function toSummary(row: SessionRow): SessionSummary {
   };
 }
 
-/** The user's own finished sessions, newest first, one page at a time. */
-export async function listMySessions(
+/**
+ * A user's finished sessions that the viewer may see, newest first, one page at a time:
+ * all of your own, or a friend's on goals you can see.
+ */
+export async function listUserSessions(
   userId: string,
   before: SessionCursor | null,
   pageSize = SESSION_PAGE_SIZE,
@@ -110,7 +113,7 @@ export async function listMySessions(
   }
   const { data, error } = await query.returns<SessionRow[]>();
   if (error) {
-    fail("Failed to load your sessions", error);
+    fail("Failed to load sessions", error);
   }
   return toPage(data.map(toSummary), pageSize);
 }

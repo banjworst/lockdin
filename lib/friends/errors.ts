@@ -1,0 +1,20 @@
+// Custom SQLSTATE codes raised by send_connection_request
+// (supabase/migrations/*_friends_visibility.sql).
+const FRIEND_ERROR_MESSAGES: Record<string, string> = {
+  LDNOU: "No one has that username. Check the spelling.",
+  LDSLF: "That's your own username.",
+  LDCON: "You're already friends.",
+  LDDUP: "You already sent them a request.",
+};
+
+export const GENERIC_FRIEND_ERROR = "Something went wrong. Please try again.";
+
+/** Friendly message for a database error code, or a generic one for anything unexpected. */
+export function friendErrorMessage(code: string | null | undefined): string {
+  return (code && FRIEND_ERROR_MESSAGES[code]) || GENERIC_FRIEND_ERROR;
+}
+
+/** True when the code is one of ours, i.e. an expected outcome rather than a bug to log. */
+export function isKnownFriendError(code: string | null | undefined): boolean {
+  return Boolean(code && code in FRIEND_ERROR_MESSAGES);
+}
