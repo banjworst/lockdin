@@ -103,3 +103,10 @@ along the way:
     on the server only.
 21. **Logging:** server errors use `console.error`, which Vercel captures. A structured
     logger would be a new dependency.
+22. **Custom SMTP for auth emails.** Supabase's built-in sender is for testing: only a few
+    emails an hour, and it may deliver only to the project's team. For the friends test
+    (weekend of 2026-12-05), "Confirm email" is turned off in production, so sign-up goes
+    straight to onboarding without an email. Before launch: set up a sender (e.g. Resend
+    or Postmark, a new external account plus DNS records for the domain), connect it
+    under Authentication → Emails → SMTP, then turn "Confirm email" back on. The app
+    already handles both settings (`/check-email` vs `/onboarding` after sign-up).
