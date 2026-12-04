@@ -1,10 +1,12 @@
+import { RATE_LIMITED, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
+
 // Custom SQLSTATE codes raised by send_connection_request
 // (supabase/migrations/*_friends_visibility.sql).
 const FRIEND_ERROR_MESSAGES: Record<string, string> = {
-  LDNOU: "No one has that username. Check the spelling.",
   LDSLF: "That's your own username.",
   LDCON: "You're already friends.",
   LDDUP: "You already sent them a request.",
+  [RATE_LIMITED]: RATE_LIMITED_MESSAGE,
 };
 
 export const GENERIC_FRIEND_ERROR = "Something went wrong. Please try again.";

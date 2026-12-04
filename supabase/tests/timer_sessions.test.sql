@@ -20,6 +20,18 @@ insert into public.profiles (id, username, display_name, timezone) values
   ('b4000000-0000-0000-0000-000000000002', 'ben', 'Ben', 'UTC'),
   ('c4000000-0000-0000-0000-000000000003', 'cleo', 'Cleo', 'UTC');
 
+-- Ana's clock reads about noon whenever this runs, so backdating her session by a few
+-- hours never crosses her local midnight (which would end a paused session).
+update public.profiles
+set timezone = case
+  when 12 - extract(hour from now() at time zone 'UTC')::int > 0
+    then 'Etc/GMT-' || (12 - extract(hour from now() at time zone 'UTC')::int)
+  when 12 - extract(hour from now() at time zone 'UTC')::int < 0
+    then 'Etc/GMT+' || (extract(hour from now() at time zone 'UTC')::int - 12)
+  else 'Etc/GMT'
+end
+where id = 'a4000000-0000-0000-0000-000000000001';
+
 insert into public.groups (id, name, timezone, owner_id, goal_mode)
 values ('95000000-0000-0000-0000-000000000001', 'Cert Crew', 'UTC', 'a4000000-0000-0000-0000-000000000001', 'common');
 insert into public.group_members (group_id, user_id)

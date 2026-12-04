@@ -5,6 +5,7 @@ describe("goalErrorMessage", () => {
   test("maps known codes", () => {
     expect(goalErrorMessage("LDGNF")).toBe("That goal no longer exists.");
     expect(goalErrorMessage("LDGRP")).toMatch(/groups you're in/);
+    expect(goalErrorMessage("LDRAT")).toMatch(/too many times this hour/);
   });
 
   test.each([undefined, null, "", "23514"])("falls back for %j", (code) => {

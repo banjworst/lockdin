@@ -51,9 +51,10 @@ select throws_ok(
   'LDDUP', null, 'inviting the same person twice is rejected'
 );
 
-select throws_ok(
-  $$ select public.invite_to_group('99999999-0000-0000-0000-000000000001', 'nobody_here') $$,
-  'LDNOU', null, 'inviting an unknown username is rejected'
+select is(
+  public.invite_to_group('99999999-0000-0000-0000-000000000001', 'nobody_here'),
+  null,
+  'inviting an unknown username sends nothing (null, so the attempt still counts toward the rate limit)'
 );
 
 select throws_ok(

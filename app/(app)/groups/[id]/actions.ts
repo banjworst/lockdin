@@ -8,6 +8,7 @@ import { INVALID_REQUEST, NOT_ALLOWED, errorState, readUuid } from "@/lib/groups
 import { createClient } from "@/lib/supabase/server";
 import { describeError } from "@/lib/errors";
 import { goalErrorMessage } from "@/lib/goals/errors";
+import { UNKNOWN_USERNAME_MESSAGE } from "@/lib/groups/errors";
 import { validateGoalDetails } from "@/lib/validation/goal";
 import { validateGroupUpdate, validateInviteUsername } from "@/lib/validation/group";
 import { readString } from "@/lib/validation/shared";
@@ -125,12 +126,15 @@ export async function inviteByUsername(_prev: InviteState, formData: FormData): 
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("invite_to_group", {
+  const { data: inviteId, error } = await supabase.rpc("invite_to_group", {
     p_group_id: groupId,
     p_username: result.value.username,
   });
   if (error) {
     return { ...errorState("Invite failed", error), values: { username: rawUsername } };
+  }
+  if (inviteId === null) {
+    return { error: UNKNOWN_USERNAME_MESSAGE, values: { username: rawUsername } };
   }
   refresh();
   return { notice: `Invite sent to @${result.value.username}.` };

@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth/session";
 import { describeError } from "@/lib/errors";
 import { GENERIC_FRIEND_ERROR, friendErrorMessage, isKnownFriendError } from "@/lib/friends/errors";
 import { readUuid } from "@/lib/groups/action-helpers";
+import { UNKNOWN_USERNAME_MESSAGE } from "@/lib/groups/errors";
 import { createClient } from "@/lib/supabase/server";
 import { validateInviteUsername } from "@/lib/validation/group";
 import { readString } from "@/lib/validation/shared";
@@ -36,6 +37,9 @@ export async function sendFriendRequest(_prev: FriendRequestState, formData: For
       console.error(`Friend request failed: ${describeError(error)}`);
     }
     return { error: friendErrorMessage(error.code), values: { username: rawUsername } };
+  }
+  if (connectionId === null) {
+    return { error: UNKNOWN_USERNAME_MESSAGE, values: { username: rawUsername } };
   }
   // If they had already asked, sending accepted their request instead.
   const { data: connection } = await supabase.from("connections").select("status").eq("id", connectionId).maybeSingle();

@@ -167,3 +167,38 @@ export async function endSession(page: Page): Promise<void> {
   await timer(page).getByRole("button", { name: "End session" }).click();
   await expect(timer(page).getByText("Off the Clock")).toBeVisible();
 }
+
+/** Rate-limited actions and their window lengths (private.rate_limit_rule). */
+const RATE_LIMIT_WINDOW_MS = {
+  timer: 60_000,
+  friend_request: 3_600_000,
+  invite: 3_600_000,
+} as const;
+
+/**
+ * Sets the user's count for an action to `count` on the LOCAL stack, so a test can reach a
+ * rate limit without repeating the action. Fills the current window and the next one,
+ * in case the database's clock crosses into it during the test.
+ */
+export async function useUpRateLimit(
+  email: string,
+  action: keyof typeof RATE_LIMIT_WINDOW_MS,
+  count: number,
+): Promise<void> {
+  const { url, headers } = localAdmin();
+  const userId = await findLocalUserId(email);
+  const windowMs = RATE_LIMIT_WINDOW_MS[action];
+  const current = Math.floor(Date.now() / windowMs) * windowMs;
+  const rows = [current, current + windowMs].map((start) => ({
+    user_id: userId,
+    action,
+    window_start: new Date(start).toISOString(),
+    count,
+  }));
+  const response = await fetch(`${url}/rest/v1/rate_limits`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+    body: JSON.stringify(rows),
+  });
+  expect(response.ok).toBe(true);
+}

@@ -9,6 +9,11 @@ describe("timer errors", () => {
     expect(isKnownTimerError("LDACT")).toBe(true);
   });
 
+  test("asks to wait a moment when the timer is changed too often", () => {
+    expect(timerErrorMessage("LDRAT")).toMatch(/Too many timer changes in a minute/);
+    expect(isKnownTimerError("LDRAT")).toBe(true);
+  });
+
   test("falls back to a generic message for anything unexpected", () => {
     expect(timerErrorMessage("23505")).toBe(GENERIC_TIMER_ERROR);
     expect(timerErrorMessage(null)).toBe(GENERIC_TIMER_ERROR);

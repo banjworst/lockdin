@@ -1,16 +1,20 @@
+import { RATE_LIMITED, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
 import { MAX_GROUP_MEMBERS } from "./constants";
+
+/** Shown when an invite or friend request names a username no one has. */
+export const UNKNOWN_USERNAME_MESSAGE = "No one has that username. Check the spelling.";
 
 // Custom SQLSTATE codes raised by the database (supabase/migrations/*_group_invites.sql).
 const GROUP_ERROR_MESSAGES: Record<string, string> = {
   LDFUL: `This group is full (${MAX_GROUP_MEMBERS} members max).`,
   LDADM: "Make someone else an admin first.",
-  LDNOU: "No one has that username. Check the spelling.",
   LDMEM: "They're already in this group.",
   LDDUP: "They already have an invite to this group.",
   LDPRM: "Only group admins can do that.",
   LDTOK: "This invite link is invalid or was turned off. Ask for a new one.",
   LDNIV: "That invite is no longer available.",
   LDEXP: "This invite link has expired. Ask the group admin for a new one.",
+  [RATE_LIMITED]: RATE_LIMITED_MESSAGE,
 };
 
 export const GENERIC_GROUP_ERROR = "Something went wrong. Please try again.";

@@ -163,10 +163,10 @@ select is(
 -- ---- send_connection_request -------------------------------------------------------
 select public.test_act_as('dc000000-0000-0000-0000-000000000004');
 
-select throws_ok(
-  $$ select public.send_connection_request('nobody_here') $$,
-  'LDNOU', null,
-  'an unknown username is rejected'
+select is(
+  public.send_connection_request('nobody_here'),
+  null,
+  'an unknown username sends nothing (null, so the attempt still counts toward the rate limit)'
 );
 
 select throws_ok(

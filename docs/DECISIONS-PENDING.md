@@ -91,6 +91,12 @@ along the way:
 18. **Rate limiting on our own Server Actions** (invites, invite links, goal saves, timer).
     Supabase Auth limits sign-ups and logins, but nothing limits our actions. This needs
     either a new dependency or a small table-based limiter, so it needs your call.
+    *Built in step 12:* a table-based limiter in the database functions themselves, so
+    calling the API directly can't skip it. Per person: timer 30 a minute; goal saves 60,
+    invites 30, new invite links 10, joins by link 20 and friend requests 30 an hour
+    (`private.rate_limit_rule`). Friend requests weren't in the original list but look up
+    usernames like invites, so they're limited too. An unknown username now counts as an
+    attempt, which caps how fast anyone can check which usernames exist (see 17).
 19. **CSRF:** Next.js Server Actions already reject cross-site posts (they compare the
     Origin and Host headers). No work needed unless we add API routes for mobile.
 20. **Error messages:** checked. Actions and pages show generic messages and log details

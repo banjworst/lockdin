@@ -201,6 +201,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "action": string,"count": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"count"?: number,"user_id": string,"window_start": string
+                  }
+                  Update: {
+                    "action"?: string,"count"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"session_stretches": {
                   Row: {
                     "ended_at": string,"goal_id": string,"id": string,"session_id": string,"started_at": string,"user_id": string
