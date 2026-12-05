@@ -30,6 +30,12 @@
   }
 }
 
+html {
+  /* Nudges every rem-based Tailwind text size up a notch app-wide, instead of
+     hand-editing each text-sm/text-base occurrence. */
+  font-size: 106.25%;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
