@@ -3,9 +3,12 @@ import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
 import { WeeklyTotals } from "@/components/goals/weekly-totals";
+import { LiveStatusProvider } from "@/components/timer/live-status";
+import { LockedInNow } from "@/components/timer/locked-in-now";
 import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
 import { listMyGoals } from "@/lib/goals/queries";
+import { listPeopleWithVisibleStatus, listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
 
 export const metadata: Metadata = { title: "Dashboard · LockdIn" };
@@ -18,10 +21,11 @@ export default function DashboardPage(): ReactElement {
   );
 }
 
-/** This week's time and goals at a glance. */
+/** Who's locked in now, this week's time and goals at a glance. */
 async function DashboardContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile();
-  const goals = await listMyGoals(user.id);
+  const [goals, people] = await Promise.all([listMyGoals(user.id), listPeopleWithVisibleStatus(user.id)]);
+  const statuses = await listStatuses(people.map((person) => person.userId));
 
   return (
     <>
@@ -31,6 +35,12 @@ async function DashboardContent(): Promise<ReactElement> {
           @{profile.username} · {timezoneLabel(profile.timezone)}
         </p>
       </header>
+      {/* Hidden until you have a group mate or friend whose status you can see. */}
+      {people.length > 0 ? (
+        <LiveStatusProvider initial={statuses}>
+          <LockedInNow people={people} />
+        </LiveStatusProvider>
+      ) : null}
       <WeeklyTotals timezone={profile.timezone} />
       <section aria-labelledby="dashboard-goals" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">

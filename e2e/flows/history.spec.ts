@@ -50,7 +50,7 @@ test.describe("session history", () => {
     await expect(ana.page).toHaveURL(/\/sessions$/);
     const today = ana.page.getByRole("region", { name: "Today" });
     await expect(today.getByRole("link", { name: /Diary/ })).toBeVisible();
-    await expect(today.getByRole("link", { name: /Security\+/ })).toContainText(/1h( 0m \d+s)?/);
+    await expect(today.getByRole("link", { name: /Security\+/ })).toContainText("1h");
 
     // Ben sees Ana's Security+ session on the group page, never her Diary.
     await ben.page.goto(groupPath);

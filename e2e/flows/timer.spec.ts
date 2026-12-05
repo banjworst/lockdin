@@ -54,7 +54,7 @@ test.describe("timer", () => {
     await expect(ana.page.getByTestId("progress-added").filter({ visible: true })).toBeVisible();
     await expect(timer(ana.page).getByRole("button", { name: "Start" })).toBeVisible();
     await ana.page.goto("/goals");
-    await expect(ana.page.getByText(/^1h 30m( \d+s)? of 10h · 15%$/).filter({ visible: true })).toBeVisible();
+    await expect(ana.page.getByText("1h 30m of 10h · 15%", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   test("after 2 hours the timer pauses and asks \"Still Lockd In?\"", async ({ browser }) => {
@@ -83,7 +83,7 @@ test.describe("timer", () => {
     await expect(timer(ana.page).getByRole("button", { name: "Start" })).toBeVisible();
 
     await ana.page.goto("/goals");
-    await expect(ana.page.getByText(/^4h( 0m \d+s)? of 20h · 20%$/).filter({ visible: true })).toBeVisible();
+    await expect(ana.page.getByText("4h of 20h · 20%", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   test("group mates see each other's status change live", async ({ browser }) => {
@@ -136,6 +136,6 @@ test.describe("timer", () => {
 
     await ana.page.goto(groupPath);
     const section = ana.page.getByRole("region", { name: "Common goal" });
-    await expect(section.getByText(/^1h 30m( \d+s)? of 10h · 15%$/)).toBeVisible();
+    await expect(section.getByText("1h 30m of 10h · 15%", { exact: true })).toBeVisible();
   });
 });

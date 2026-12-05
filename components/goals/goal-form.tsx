@@ -40,7 +40,9 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
   const [visibility, setVisibility] = useState<GoalVisibility>(
     parseVisibility(values?.visibility) ?? startingVisibility,
   );
-  const checkedGroupIds = new Set(values?.groupIds !== undefined ? values.groupIds.split(",") : (goal?.groupIds ?? []));
+  const checkedGroupIds = new Set(
+    values?.groupIds !== undefined ? values.groupIds.split(",") : (goal?.groupIds ?? defaultGroupIds(groups)),
+  );
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -142,6 +144,14 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
       </SubmitButton>
     </form>
   );
+}
+
+/**
+ * A new goal starts shared to every group that takes personal goals, so the default
+ * "Groups" visibility can be saved as is. Common-goal groups can't take one.
+ */
+function defaultGroupIds(groups: GoalFormProps["groups"]): string[] {
+  return groups.filter((group) => group.goalMode === "individual").map((group) => group.id);
 }
 
 interface VisibilityOptionProps {

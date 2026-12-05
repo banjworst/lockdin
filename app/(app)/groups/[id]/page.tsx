@@ -85,15 +85,9 @@ async function GroupContent({
         />
       ) : null}
 
-      {/* The leaderboard reloads when a member starts or stops, so it shares the live statuses. */}
+      {/* Leaderboard first: it's the main reason to open a group. It reloads when a member
+          starts or stops, so it shares the live statuses with the member list. */}
       <LiveStatusProvider initial={statuses}>
-        <section aria-labelledby="members-heading" className="flex flex-col gap-3">
-          <h2 id="members-heading" className="font-semibold">
-            Members
-          </h2>
-          <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
-        </section>
-
         <Leaderboard
           groupId={group.id}
           currentUserId={user.id}
@@ -101,6 +95,10 @@ async function GroupContent({
           goalId={goalId}
           goalOptions={goalOptions}
         />
+
+        <section aria-labelledby="members-heading" className="flex flex-col gap-3">
+          <MemberList groupId={group.id} members={group.members} currentUserId={user.id} isAdmin={isAdmin} />
+        </section>
       </LiveStatusProvider>
 
       {group.goalMode === "common" ? (

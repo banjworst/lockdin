@@ -61,9 +61,9 @@ test.describe("weekly leaderboard", () => {
     await ben.page.goto(groupPath);
     await expect(leaderboard(ben.page).getByText(/^This week · /)).toBeVisible();
     await expect(row(ben.page, "Ana")).toContainText("#1");
-    await expect(row(ben.page, "Ana").getByText(/^1h( 0m \d+s)?$/)).toBeVisible();
+    await expect(row(ben.page, "Ana").getByText("1h", { exact: true })).toBeVisible();
     await expect(row(ben.page, "Ben (you)")).toContainText("#2");
-    await expect(row(ben.page, "Ben (you)").getByText(/^30m( \d+s)?$/)).toBeVisible();
+    await expect(row(ben.page, "Ben (you)").getByText("30m", { exact: true })).toBeVisible();
     await expect(ben.page.getByText("Diary")).toHaveCount(0);
 
     // Filter to one goal: only Ben's Gym time counts.
@@ -71,7 +71,7 @@ test.describe("weekly leaderboard", () => {
     await expect(ben.page).toHaveURL(/\?goal=/);
     await expect(row(ben.page, "Ben (you)")).toContainText("#1");
     await expect(row(ben.page, "Ana")).toContainText("–");
-    await expect(row(ben.page, "Ana").getByText("0s", { exact: true })).toBeVisible();
+    await expect(row(ben.page, "Ana").getByText("0m", { exact: true })).toBeVisible();
 
     // The group is new, so there are no older weeks, and asking for one shows this week.
     await expect(leaderboard(ben.page).getByRole("link", { name: "← Older" })).toHaveCount(0);
@@ -84,14 +84,14 @@ test.describe("weekly leaderboard", () => {
     await backdateRunningSession(ben.email, 45);
     await ana.page.goto(groupPath);
     await expect(row(ana.page, "Ben")).toContainText("#1");
-    await expect(row(ana.page, "Ben").getByText(/^1h 15m( \d+s)?$/)).toBeVisible();
+    await expect(row(ana.page, "Ben").getByText("1h 15m", { exact: true })).toBeVisible();
     await expect(row(ana.page, "Ana (you)")).toContainText("#2");
     await endSession(ben.page);
 
     // Ana's own weekly total counts every goal, private ones included.
     await ana.page.goto("/dashboard");
     const week = ana.page.getByRole("region", { name: "This week" });
-    await expect(week.getByLabel(/^Total this week: 3h 0m \d+s$/)).toBeVisible();
+    await expect(week.getByLabel("Total this week: 3h", { exact: true })).toBeVisible();
     const byGoal = week.getByRole("list", { name: "Time this week by goal" });
     await expect(byGoal.getByRole("listitem").first()).toContainText("Diary");
     await expect(byGoal.getByRole("listitem").filter({ hasText: "Security+" })).toBeVisible();
@@ -103,7 +103,7 @@ test.describe("weekly leaderboard", () => {
 
     await ana.page.goto(groupPath);
     await expect(leaderboard(ana.page).getByText("No time logged this week yet.")).toBeVisible();
-    await expect(row(ana.page, "Ana (you)").getByText("0s", { exact: true })).toBeVisible();
+    await expect(row(ana.page, "Ana (you)").getByText("0m", { exact: true })).toBeVisible();
 
     await ana.page.goto("/dashboard");
     const week = ana.page.getByRole("region", { name: "This week" });

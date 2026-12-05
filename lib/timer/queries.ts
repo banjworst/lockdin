@@ -2,6 +2,7 @@ import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { OpenSession } from "./clock";
 import { asStatusState, type StatusState } from "./constants";
+import { toLiveStatus, type LiveStatus } from "./live-status";
 
 // Queries run as the signed-in user; row-level security decides what comes back.
 
@@ -110,16 +111,41 @@ export async function listLoggableGoals(userId: string): Promise<{ goals: Loggab
 }
 
 /** Live status for each of the given users the viewer may see; anyone missing is Off the Clock. */
-export async function listStatuses(userIds: string[]): Promise<Record<string, StatusState>> {
+export async function listStatuses(userIds: string[]): Promise<Record<string, LiveStatus>> {
   if (userIds.length === 0) {
     return {};
   }
   const supabase = await createClient();
-  const { data, error } = await supabase.from("user_statuses").select("user_id, state").in("user_id", userIds);
+  const { data, error } = await supabase
+    .from("user_statuses")
+    .select("user_id, state, updated_at")
+    .in("user_id", userIds);
   if (error) {
     fail("Failed to load statuses", error);
   }
-  return Object.fromEntries(
-    userIds.map((id) => [id, asStatusState(data.find((row) => row.user_id === id)?.state)]),
-  );
+  return Object.fromEntries(userIds.map((id) => [id, toLiveStatus(data.find((row) => row.user_id === id))]));
+}
+
+export interface StatusPerson {
+  userId: string;
+  displayName: string;
+  username: string;
+}
+
+/**
+ * Everyone whose live status the viewer may see: group mates and friends, as profile
+ * row-level security allows (it also shows people with a pending request to you, whose
+ * status stays hidden until you accept, so they never show as Locked In).
+ */
+export async function listPeopleWithVisibleStatus(userId: string): Promise<StatusPerson[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, display_name, username")
+    .neq("id", userId)
+    .order("display_name");
+  if (error) {
+    fail("Failed to load people", error);
+  }
+  return data.map((row) => ({ userId: row.id, displayName: row.display_name, username: row.username }));
 }

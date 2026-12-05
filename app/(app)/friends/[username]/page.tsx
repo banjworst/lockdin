@@ -65,7 +65,7 @@ async function FriendContent({
           fields={{ connectionId: friend.connectionId }}
           label="Unfriend"
           pendingLabel="Removing…"
-          tone="quiet"
+          tone="secondary"
           confirmLabel={`Unfriend ${friend.displayName}`}
         />
       </header>

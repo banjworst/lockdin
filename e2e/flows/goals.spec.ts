@@ -49,7 +49,7 @@ test.describe("goals", () => {
     const card = solo.page.getByRole("listitem").filter({ hasText: "Learn Spanish" });
     await expect(card.getByText("Only you", { exact: true })).toBeVisible();
     await expect(card.getByText("Due Mar 1, 2027")).toBeVisible();
-    await expect(card.getByText("0s of 40h · 0%")).toBeVisible();
+    await expect(card.getByText("0m of 40h · 0%")).toBeVisible();
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 
@@ -101,7 +101,10 @@ test.describe("goals", () => {
     await createGroup(ana, "Study Hall");
     await ana.page.goto("/goals/new");
 
+    // A new goal starts shared to your groups; unticking them all is what's refused.
+    await expect(ana.page.getByRole("checkbox", { name: "Study Hall" })).toBeChecked();
     await fillGoalForm(ana.page, { title: "GRE", visibility: "Groups" });
+    await ana.page.getByRole("checkbox", { name: "Study Hall" }).uncheck();
     await ana.page.getByRole("button", { name: "Create goal" }).click();
     await expect(ana.page.getByText("Pick at least one group, or choose Friends or Private.")).toBeVisible();
 

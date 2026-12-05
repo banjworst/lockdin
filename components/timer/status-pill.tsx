@@ -13,12 +13,19 @@ const DOT_STYLES: Record<StatusState, string> = {
   resting: "bg-amber-500",
 };
 
+interface StatusPillProps {
+  state: StatusState;
+  /** Shown after the label, e.g. how long they've been Locked In: "Locked In · 12m". */
+  detail?: string;
+}
+
 /** A status badge: Locked In, Off the Clock, or Resting. */
-export function StatusPill({ state }: { state: StatusState }): ReactElement {
+export function StatusPill({ state, detail }: StatusPillProps): ReactElement {
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[state]}`}>
       <span aria-hidden="true" className={`size-2 rounded-full ${DOT_STYLES[state]}`} />
       {STATUS_LABELS[state]}
+      {detail ? <span className="tabular-nums"> · {detail}</span> : null}
     </span>
   );
 }

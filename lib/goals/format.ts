@@ -2,26 +2,22 @@ const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 
 /**
- * "1h 23m 45s", "12m 5s", "45s", "40h", "0s". Zero units at the front and back are
- * dropped; a zero in the middle stays ("1h 0m 5s") so the value reads unambiguously.
- * Fractions of a second are dropped, never rounded up.
+ * "1h 23m", "12m", "40h", "<1m", "0m": hours and whole minutes, never seconds (only the
+ * live timer shows seconds). A zero part is dropped ("40h", not "40h 0m"). Under a minute
+ * of real time reads "<1m", so a little logged time never looks like none.
  */
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
-  const parts: [number, string][] = [
-    [Math.floor(total / SECONDS_PER_HOUR), "h"],
-    [Math.floor((total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE), "m"],
-    [total % SECONDS_PER_MINUTE, "s"],
-  ];
-  const first = parts.findIndex(([value]) => value > 0);
-  if (first === -1) {
-    return "0s";
+  const totalMinutes = Math.floor(total / SECONDS_PER_MINUTE);
+  if (totalMinutes === 0) {
+    return total > 0 ? "<1m" : "0m";
   }
-  const last = parts.findLastIndex(([value]) => value > 0);
-  return parts
-    .slice(first, last + 1)
-    .map(([value, unit]) => `${value}${unit}`)
-    .join(" ");
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) {
+    return `${minutes}m`;
+  }
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
 /** A running session's time as progress bars show it: whole minutes only, so the bar moves once a minute. */

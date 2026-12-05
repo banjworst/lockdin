@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactElement, type ReactNode } from "react";
-import { signOut } from "@/app/(auth)/actions";
+import { AccountMenu } from "@/components/layout/account-menu";
+import { BottomTabBar, BottomTabBarView, TopNavLinks, TopNavLinksView } from "@/components/layout/app-nav";
 import { LiveProgressProvider } from "@/components/timer/live-progress";
 import { TimerBarLoader } from "@/components/timer/timer-bar-loader";
 
@@ -16,30 +17,15 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
   return (
     <>
       <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <nav className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <nav aria-label="Top" className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link href="/dashboard" className="font-bold tracking-tight">
             LockdIn
           </Link>
-          <Link href="/goals" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            Goals
-          </Link>
-          <Link href="/groups" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            Groups
-          </Link>
-          <Link href="/friends" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            Friends
-          </Link>
-          <Link href="/sessions" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            History
-          </Link>
-          <form action={signOut} className="ml-auto">
-            <button
-              type="submit"
-              className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              Sign out
-            </button>
-          </form>
+          {/* The active-tab highlight reads the URL, so it streams in; the links show at once. */}
+          <Suspense fallback={<TopNavLinksView pathname={null} />}>
+            <TopNavLinks />
+          </Suspense>
+          <AccountMenu />
         </nav>
       </header>
       {/* Shares the open session with progress bars on the page below the timer. */}
@@ -47,8 +33,12 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
         <Suspense fallback={null}>
           <TimerBarLoader />
         </Suspense>
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
+        {/* Extra bottom padding on phones keeps the last content above the tab bar. */}
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-8 pb-28 sm:pb-8">{children}</main>
       </LiveProgressProvider>
+      <Suspense fallback={<BottomTabBarView pathname={null} />}>
+        <BottomTabBar />
+      </Suspense>
     </>
   );
 }

@@ -32,7 +32,7 @@ export function ProgressBar({ goalId, loggedSeconds, targetHours }: ProgressBarP
   const basePercent = progressPercent(totalSeconds - addedSeconds, targetSeconds);
   const label =
     targetSeconds === null
-      ? `${formatDuration(totalSeconds)} logged`
+      ? `${formatDuration(totalSeconds)} logged · No target`
       : `${formatDuration(totalSeconds)} of ${formatDuration(targetSeconds)}`;
 
   return (

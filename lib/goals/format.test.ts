@@ -3,16 +3,17 @@ import { floorToMinute, formatDeadline, formatDuration, formatPercent, hoursToSe
 
 describe("formatDuration", () => {
   test.each([
-    [0, "0s"],
-    [45, "45s"],
-    [725, "12m 5s"],
-    [5025, "1h 23m 45s"],
+    [0, "0m"],
+    [45, "<1m"],
+    [59.9, "<1m"],
+    [60, "1m"],
+    [725, "12m"],
+    [5025, "1h 23m"],
     [144000, "40h"],
-    [3605, "1h 0m 5s"],
+    [3605, "1h"],
     [3660, "1h 1m"],
-    [600, "10m"],
-    [45.9, "45s"],
-    [-5, "0s"],
+    [7199, "1h 59m"],
+    [-5, "0m"],
   ])("formats %d seconds as %s", (seconds, expected) => {
     expect(formatDuration(seconds)).toBe(expected);
   });

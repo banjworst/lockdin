@@ -87,16 +87,32 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
   return (
     <section aria-label="Timer" className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
       <form action={formAction} className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-3">
-        <StatusPill state={isPaused ? "off_the_clock" : status} />
         {session && view ? (
-          <div className="flex min-w-0 flex-1 items-baseline gap-3">
-            <span className="truncate font-medium">{session.goalTitle}</span>
-            <span className="font-mono text-lg tabular-nums" aria-label={`Time logged: ${formatClock(view.elapsedSeconds)}`}>
-              {formatClock(view.elapsedSeconds)}
-            </span>
-            {isPaused ? <span className="text-sm text-zinc-500">Paused</span> : null}
+          // Phones: status and goal on one line, time and End session on the next, so the
+          // goal name gets the full width. Wider screens: one row.
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3">
+              <StatusPill state={isPaused ? "off_the_clock" : status} />
+              <span className="truncate font-medium">{session.goalTitle}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-baseline gap-2">
+                <span
+                  className="font-mono text-lg tabular-nums"
+                  aria-label={`Time logged: ${formatClock(view.elapsedSeconds)}`}
+                >
+                  {formatClock(view.elapsedSeconds)}
+                </span>
+                {isPaused ? <span className="text-sm text-zinc-500">Paused</span> : null}
+              </span>
+              <button type="submit" name="intent" value="end" disabled={isPending} className={buttonClass("primary", "md")}>
+                End session
+              </button>
+            </div>
           </div>
-        ) : goals.length > 0 ? (
+        ) : null}
+        {session ? null : <StatusPill state={status} />}
+        {session ? null : goals.length > 0 ? (
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
             <span className="sr-only">Goal for this session</span>
             <select
@@ -116,11 +132,7 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
           </p>
         )}
 
-        {session ? (
-          <button type="submit" name="intent" value="end" disabled={isPending} className={buttonClass("primary", "md")}>
-            End session
-          </button>
-        ) : goals.length > 0 ? (
+        {session ? null : goals.length > 0 ? (
           <button type="submit" name="intent" value="start" disabled={isPending} className={buttonClass("primary", "md")}>
             Start
           </button>

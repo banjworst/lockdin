@@ -66,7 +66,7 @@ export function LiveLeaderboard({
 function useRefreshOnStatusChange(userIds: string[]): void {
   const router = useRouter();
   const statuses = useLiveStatuses();
-  const statusKey = userIds.map((id) => `${id}:${statuses[id] ?? ""}`).join(",");
+  const statusKey = userIds.map((id) => `${id}:${statuses[id]?.state ?? ""}`).join(",");
   const lastKey = useRef(statusKey);
 
   useEffect(() => {
