@@ -86,7 +86,7 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
 
   return (
     <section aria-label="Timer" className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-      <form action={formAction} className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-3 px-4 py-3">
+      <form action={formAction} className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-3">
         <StatusPill state={isPaused ? "off_the_clock" : status} />
         {session && view ? (
           <div className="flex min-w-0 flex-1 items-baseline gap-3">

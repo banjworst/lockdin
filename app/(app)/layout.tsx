@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
   return (
     <>
       <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <nav className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <nav className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link href="/dashboard" className="font-bold tracking-tight">
             LockdIn
           </Link>
@@ -47,7 +47,7 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
         <Suspense fallback={null}>
           <TimerBarLoader />
         </Suspense>
-        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8">{children}</main>
       </LiveProgressProvider>
     </>
   );
