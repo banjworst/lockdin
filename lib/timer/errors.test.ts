@@ -23,7 +23,7 @@ describe("timer errors", () => {
 
 describe("status states", () => {
   test("uses exactly the three status labels", () => {
-    expect(Object.values(STATUS_LABELS)).toEqual(["Locked In", "Off the Clock", "Resting"]);
+    expect(Object.values(STATUS_LABELS)).toEqual(["Locked In", "Off the Clock", "Vacation mode"]);
   });
 
   test("reads unknown or missing values as Off the Clock", () => {

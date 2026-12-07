@@ -31,6 +31,7 @@ export async function GroupRecentSessions({ groupId, currentUserId, timezone }: 
         sessions={page.sessions.map((session) => ({
           ...session,
           personName: session.userId === currentUserId ? "You" : session.displayName,
+          person: { userId: session.userId, displayName: session.displayName },
         }))}
         timezone={timezone}
         nowMs={page.loadedAtMs}

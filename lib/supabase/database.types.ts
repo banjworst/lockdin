@@ -189,14 +189,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"timezone": string,"updated_at": string,"username": string
+                    "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"timezone": string,"updated_at": string,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"timezone": string,"updated_at"?: string,"username": string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"id": string,"timezone": string,"updated_at"?: string,"username": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"timezone"?: string,"updated_at"?: string,"username"?: string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"timezone"?: string,"updated_at"?: string,"username"?: string
                   }
                   Relationships: [
                     

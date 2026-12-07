@@ -10,8 +10,10 @@ import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
 import { GroupRecentSessions } from "@/components/sessions/group-recent-sessions";
 import { LiveStatusProvider } from "@/components/timer/live-status";
+import { AvatarProvider } from "@/components/ui/avatar";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
+import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listGroupGoals } from "@/lib/goals/queries";
 import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
 import { leaveOutcome, type LeaveOutcome } from "@/lib/groups/leave-outcome";
@@ -55,15 +57,17 @@ async function GroupContent({
     notFound();
   }
   const isAdmin = group.myRole === "admin";
-  const [statuses, goalOptions] = await Promise.all([
-    listStatuses(group.members.map((member) => member.userId)),
+  const memberIds = group.members.map((member) => member.userId);
+  const [statuses, goalOptions, avatars] = await Promise.all([
+    listStatuses(memberIds),
     group.goalMode === "individual" ? listGoalOptions(group.id, user.id) : Promise.resolve([]),
+    getAvatarUrls(memberIds),
   ]);
   // Only a goal this group shows can filter its leaderboard; anything else shows all goals.
   const goalId = goalOptions.find((option) => option.id === query.goal)?.id ?? null;
 
   return (
-    <>
+    <AvatarProvider urls={avatars}>
       {group.adminNotice ? <AdminNoticeBanner groupId={group.id} notice={group.adminNotice} /> : null}
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{group.name}</h1>
@@ -131,7 +135,7 @@ async function GroupContent({
           />
         ) : null}
       </section>
-    </>
+    </AvatarProvider>
   );
 }
 

@@ -25,7 +25,9 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
           <Suspense fallback={<TopNavLinksView pathname={null} />}>
             <TopNavLinks />
           </Suspense>
-          <AccountMenu />
+          <Suspense fallback={null}>
+            <AccountMenu />
+          </Suspense>
         </nav>
       </header>
       {/* Shares the open session with progress bars on the page below the timer. */}

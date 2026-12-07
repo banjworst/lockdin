@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { AddFriendForm } from "@/components/friends/add-friend-form";
 import { LiveStatusPill, LiveStatusProvider } from "@/components/timer/live-status";
+import { Avatar, AvatarProvider } from "@/components/ui/avatar";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
+import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listMyConnections, type Connection } from "@/lib/friends/queries";
 import { listStatuses } from "@/lib/timer/queries";
 import { acceptFriendRequest, removeConnection } from "./actions";
@@ -31,10 +33,13 @@ export default function FriendsPage(): ReactElement {
 async function FriendsOverview(): Promise<ReactElement> {
   await requireProfile("/friends");
   const { friends, incoming, outgoing } = await listMyConnections();
-  const statuses = await listStatuses(friends.map((friend) => friend.userId));
+  const [statuses, avatars] = await Promise.all([
+    listStatuses(friends.map((friend) => friend.userId)),
+    getAvatarUrls([...incoming, ...friends, ...outgoing].map((connection) => connection.userId)),
+  ]);
 
   return (
-    <>
+    <AvatarProvider urls={avatars}>
       {incoming.length > 0 ? (
         <section aria-labelledby="incoming-heading" className="flex flex-col gap-3">
           <h2 id="incoming-heading" className="font-semibold">
@@ -100,7 +105,7 @@ async function FriendsOverview(): Promise<ReactElement> {
           </ConnectionList>
         </section>
       ) : null}
-    </>
+    </AvatarProvider>
   );
 }
 
@@ -120,20 +125,24 @@ interface ConnectionRowProps {
 }
 
 function ConnectionRow({ connection, href, note, children }: ConnectionRowProps): ReactElement {
+  const shownName = connection.displayName ?? `@${connection.username}`;
   const name = (
     <>
-      <p className="font-medium">{connection.displayName ?? `@${connection.username}`}</p>
-      <p className="text-sm text-zinc-500">{note ?? `@${connection.username}`}</p>
+      <Avatar userId={connection.userId} displayName={connection.displayName ?? connection.username} />
+      <span>
+        <span className="block font-medium">{shownName}</span>
+        <span className="block text-sm text-zinc-500">{note ?? `@${connection.username}`}</span>
+      </span>
     </>
   );
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 p-3">
       {href ? (
-        <Link href={href} className="hover:underline">
+        <Link href={href} className="flex items-center gap-3 hover:underline">
           {name}
         </Link>
       ) : (
-        <div>{name}</div>
+        <div className="flex items-center gap-3">{name}</div>
       )}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </li>

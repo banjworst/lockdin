@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useLayoutEffect, useState, type ReactElement } from "react";
+import {
+  startTransition,
+  useActionState,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
 import { timerAction, type TimerActionState } from "@/app/(app)/timer/actions";
 import { buttonClass } from "@/components/ui/button-styles";
 import { floorToMinute } from "@/lib/goals/format";
 import { formatClock, viewTimer, type TimerView } from "@/lib/timer/clock";
 import type { LoggableGoal, TimerState } from "@/lib/timer/queries";
 import { useLiveProgress } from "./live-progress";
+import { LockedInScreen } from "./locked-in-screen";
 import { StatusPill } from "./status-pill";
+import { StatusWash } from "./status-wash";
 import { StillLockedInDialog } from "./still-locked-in-dialog";
 
 interface TimerBarProps {
@@ -84,17 +95,59 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
 
   const defaultGoalId = goals.some((goal) => goal.id === lastGoalId) ? lastGoalId : goals[0]?.id;
 
+  // The full-screen Locked In view. Start opens it at once, while the start request is
+  // still in flight (it never waits on the server); the goal comes from the picker until
+  // the server's session arrives. It closes when you minimize it, or when an answer comes
+  // back with no session (the start failed, or the session ended).
+  const goalSelectRef = useRef<HTMLSelectElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [startingTitle, setStartingTitle] = useState<string | null>(null);
+  const [seenState, setSeenState] = useState(state);
+  if (state !== seenState) {
+    setSeenState(state);
+    if (!state.timer.session) {
+      setIsExpanded(false);
+    }
+  }
+  const minimize = useCallback(() => setIsExpanded(false), []);
+  function onStartClick(): void {
+    const goalId = goalSelectRef.current?.value;
+    setStartingTitle(goals.find((goal) => goal.id === goalId)?.title ?? null);
+    setIsExpanded(true);
+  }
+  const isStarting = !session && isPending;
+  const showsScreen = isExpanded && (session !== null || isStarting);
+  const isRunning = session !== null && !isPaused;
+  // A paused session reads as Off the Clock, the same as the server will record.
+  const shownStatus = isPaused ? "off_the_clock" : status;
+
   return (
-    <section aria-label="Timer" className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+    <section
+      aria-label="Timer"
+      className={`border-b ${
+        isRunning
+          ? // Same emerald family as the Locked In pill, so a running session reads at a glance.
+            "border-emerald-200 bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950"
+          : // See-through, so the status wash behind it shows.
+            "border-zinc-200/70 bg-white/40 dark:border-zinc-800/70 dark:bg-zinc-950/30"
+      }`}
+    >
+      <StatusWash state={shownStatus} />
       <form action={formAction} className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-3">
         {session && view ? (
           // Phones: status and goal on one line, time and End session on the next, so the
           // goal name gets the full width. Wider screens: one row.
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <div className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3">
-              <StatusPill state={isPaused ? "off_the_clock" : status} />
+            {/* Tapping the status and goal reopens the full-screen view. */}
+            <button
+              type="button"
+              onClick={() => setIsExpanded(true)}
+              aria-label={`Open full-screen timer for ${session.goalTitle}`}
+              className="flex min-w-0 items-center gap-2 rounded-lg text-left sm:flex-1 sm:gap-3"
+            >
+              <StatusPill state={shownStatus} />
               <span className="truncate font-medium">{session.goalTitle}</span>
-            </div>
+            </button>
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-baseline gap-2">
                 <span
@@ -116,6 +169,7 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
             <span className="sr-only">Goal for this session</span>
             <select
+              ref={goalSelectRef}
               name="goalId"
               defaultValue={defaultGoalId ?? undefined}
               className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
@@ -133,7 +187,14 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
         )}
 
         {session ? null : goals.length > 0 ? (
-          <button type="submit" name="intent" value="start" disabled={isPending} className={buttonClass("primary", "md")}>
+          <button
+            type="submit"
+            name="intent"
+            value="start"
+            disabled={isPending}
+            onClick={onStartClick}
+            className={buttonClass("primary", "md")}
+          >
             Start
           </button>
         ) : null}
@@ -144,9 +205,10 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
             name="intent"
             value={status === "resting" ? "unrest" : "rest"}
             disabled={isPending}
-            className="text-sm text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
+            // Its own line on phones, so the goal picker keeps its width.
+            className="basis-full text-left text-sm text-zinc-600 underline-offset-2 hover:underline sm:basis-auto dark:text-zinc-400"
           >
-            {status === "resting" ? "Stop resting" : "Set Resting"}
+            {status === "resting" ? "End vacation mode" : "Set vacation mode"}
           </button>
         ) : null}
 
@@ -159,6 +221,16 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
           <p role="status" className="w-full text-sm text-zinc-600 dark:text-zinc-400">
             {state.notice}
           </p>
+        ) : null}
+
+        {showsScreen ? (
+          <LockedInScreen
+            goalTitle={session?.goalTitle ?? startingTitle ?? "Your session"}
+            clockLabel={view ? formatClock(view.elapsedSeconds) : formatClock(0)}
+            isPaused={isPaused}
+            isStarting={isStarting}
+            onMinimize={minimize}
+          />
         ) : null}
 
         {session && isPaused && view ? (

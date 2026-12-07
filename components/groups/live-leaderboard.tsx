@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactElement } from "react";
 import { useLiveStatuses } from "@/components/timer/live-status";
 import { useElapsedMs } from "@/components/ui/use-elapsed";
+import { Avatar } from "@/components/ui/avatar";
 import { formatDuration } from "@/lib/goals/format";
 import { liveSeconds, rankRows } from "@/lib/weeks/live";
 import type { LeaderboardRow } from "@/lib/weeks/queries";
@@ -45,6 +46,7 @@ export function LiveLeaderboard({
               <span className="w-8 shrink-0 text-sm font-medium tabular-nums text-zinc-500">
                 {row.rank === null ? "–" : `#${row.rank}`}
               </span>
+              <Avatar userId={row.userId} displayName={row.displayName} size="sm" />
               <span className="truncate">
                 {row.userId === currentUserId ? `${row.displayName} (you)` : row.displayName}
                 {showsChampion && row.rank === 1 ? (
