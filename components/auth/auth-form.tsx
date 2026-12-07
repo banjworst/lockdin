@@ -29,6 +29,11 @@ const COPY: Record<AuthMode, { submit: string; pending: string; switchText: stri
   },
 };
 
+// Messages that other pages send here through the URL.
+const URL_NOTICES: Record<string, string> = {
+  account_deleted: "Your account and all of its data have been deleted.",
+};
+
 // Errors that other pages send here through the URL, e.g. a failed email link.
 const URL_ERRORS: Record<string, string> = {
   confirm_failed: "That confirmation link is invalid or has expired. Log in or sign up again.",
@@ -50,6 +55,7 @@ export function AuthForm({ mode }: AuthFormProps): ReactElement {
   const searchParams = useSearchParams();
   const copy = COPY[mode];
   const urlError = URL_ERRORS[searchParams.get("error") ?? ""];
+  const urlNotice = URL_NOTICES[searchParams.get("notice") ?? ""];
   // Keep ?next= (e.g. an invite link) when switching between log in and sign up.
   const nextParam = searchParams.get("next") ?? "";
   const switchHref = nextParam ? `${copy.switchHref}?next=${encodeURIComponent(nextParam)}` : copy.switchHref;
@@ -58,6 +64,11 @@ export function AuthForm({ mode }: AuthFormProps): ReactElement {
     // React resets the form after each submit; keep the checklist in step with the empty input.
     <form action={formAction} onReset={() => setPassword("")} className="flex flex-col gap-4">
       <FormAlert message={state.error ?? urlError} />
+      {urlNotice ? (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+          {urlNotice}
+        </p>
+      ) : null}
       <input type="hidden" name="next" value={nextParam} />
       <TextField
         name="email"
@@ -80,7 +91,13 @@ export function AuthForm({ mode }: AuthFormProps): ReactElement {
         aria-describedby={isSignUp ? "password-rules" : undefined}
         error={state.fieldErrors?.password}
       />
-      {isSignUp ? <PasswordChecklist id="password-rules" password={password} /> : null}
+      {isSignUp ? (
+        <PasswordChecklist id="password-rules" password={password} />
+      ) : (
+        <Link href="/forgot-password" className="-mt-2 self-end text-sm text-zinc-600 underline dark:text-zinc-400">
+          Forgot password?
+        </Link>
+      )}
       <SubmitButton isPending={isPending} pendingLabel={copy.pending}>
         {copy.submit}
       </SubmitButton>

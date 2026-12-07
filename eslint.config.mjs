@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Supabase Edge Functions run on Deno, not Node; they have their own runtime and types.
+    "supabase/functions/**",
     // Generated files
     "lib/supabase/database.types.ts",
     "coverage/**",

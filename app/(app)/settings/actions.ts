@@ -1,10 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import type { FormState } from "@/lib/auth/form-state";
 import { requireProfile } from "@/lib/auth/session";
 import { AVATAR_BUCKET, isOwnAvatarPath } from "@/lib/avatars/paths";
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
+import { validatePasswordChange } from "@/lib/validation/auth";
+import { validateProfileSettings } from "@/lib/validation/profile";
+import { readString } from "@/lib/validation/shared";
 
 export interface AvatarActionResult {
   error?: string;
@@ -75,4 +80,129 @@ async function removeFile(path: string): Promise<void> {
   if (error) {
     console.error(`Deleting old avatar ${path} failed: ${describeError(error)}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Profile: display name and timezone (PRD 4.1 "manual override")
+// ---------------------------------------------------------------------------
+
+export type ProfileSettingsState = FormState<"displayName" | "timezone">;
+
+export async function updateProfile(_prev: ProfileSettingsState, formData: FormData): Promise<ProfileSettingsState> {
+  const { user } = await requireProfile();
+  const values = { displayName: readString(formData, "displayName"), timezone: readString(formData, "timezone") };
+  const result = validateProfileSettings(values);
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors, values };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ display_name: result.value.displayName, timezone: result.value.timezone })
+    .eq("id", user.id);
+  if (error) {
+    console.error(`Saving profile settings failed: ${describeError(error)}`);
+    return { error: "Could not save your profile. Please try again.", values };
+  }
+  refresh();
+  return { notice: "Profile saved.", values: result.value };
+}
+
+// ---------------------------------------------------------------------------
+// Security: change password
+// ---------------------------------------------------------------------------
+
+export type PasswordChangeState = FormState<"currentPassword" | "newPassword">;
+
+export async function changePassword(_prev: PasswordChangeState, formData: FormData): Promise<PasswordChangeState> {
+  const { user } = await requireProfile();
+  const result = validatePasswordChange({
+    currentPassword: readString(formData, "currentPassword"),
+    newPassword: readString(formData, "newPassword"),
+  });
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors };
+  }
+  if (!user.email) {
+    return { error: "Your account has no email address, so its password can't be changed here." };
+  }
+
+  const supabase = await createClient();
+  // Checking the current password first means a borrowed, signed-in phone can't lock
+  // the owner out of their account.
+  const { error: checkError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: result.value.currentPassword,
+  });
+  if (checkError) {
+    if (checkError.code === "invalid_credentials") {
+      return { fieldErrors: { currentPassword: "That isn't your current password." } };
+    }
+    console.error(`Checking current password failed: ${describeError(checkError)}`);
+    return { error: passwordErrorMessage(checkError.code) };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: result.value.newPassword });
+  if (error) {
+    console.error(`Changing password failed: ${describeError(error)}`);
+    return { error: passwordErrorMessage(error.code) };
+  }
+  return { notice: "Password changed." };
+}
+
+function passwordErrorMessage(code: string | undefined): string {
+  switch (code) {
+    case "same_password":
+      return "Choose a password different from your current one.";
+    case "weak_password":
+      return "Choose a stronger password.";
+    case "over_request_rate_limit":
+      return "Too many attempts. Wait a few minutes and try again.";
+    default:
+      return "Could not change your password. Please try again.";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Danger zone: delete the account and everything in it (PRD 4.1, 5)
+// ---------------------------------------------------------------------------
+
+export type DeleteAccountState = FormState<"confirmUsername">;
+
+const DELETE_FAILED = "Could not delete your account. Nothing was deleted. Please try again.";
+
+export async function deleteAccount(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
+  const { user, profile } = await requireProfile();
+  const typed = readString(formData, "confirmUsername").trim().toLowerCase();
+  if (typed !== profile.username) {
+    return { fieldErrors: { confirmUsername: `Type ${profile.username} to confirm.` } };
+  }
+
+  const supabase = await createClient();
+  // Photos first: Storage refuses SQL deletes, so the database can't remove them itself.
+  const { data: files, error: listError } = await supabase.storage.from(AVATAR_BUCKET).list(user.id, { limit: 1000 });
+  if (listError) {
+    console.error(`Listing photos for account deletion failed: ${describeError(listError)}`);
+    return { error: DELETE_FAILED };
+  }
+  if (files.length > 0) {
+    const { error: removeError } = await supabase.storage
+      .from(AVATAR_BUCKET)
+      .remove(files.map((file) => `${user.id}/${file.name}`));
+    if (removeError) {
+      console.error(`Removing photos for account deletion failed: ${describeError(removeError)}`);
+      return { error: DELETE_FAILED };
+    }
+  }
+
+  // Deletes the auth user; everything else of theirs goes with it (see the migration).
+  const { error } = await supabase.rpc("delete_own_account", { p_username: typed });
+  if (error) {
+    console.error(`Account deletion failed: ${describeError(error)}`);
+    return { error: DELETE_FAILED };
+  }
+
+  // The account is gone; clear this browser's session cookies. Errors here don't matter.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  redirect("/login?notice=account_deleted");
 }

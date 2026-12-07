@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
+import Link from "next/link";
+import { DeleteAccountForm, PasswordChangeForm, ProfileSettingsForm } from "@/components/settings/account-forms";
 import { AvatarUploader } from "@/components/settings/avatar-uploader";
+import { PushToggle } from "@/components/settings/push-toggle";
 import { AvatarProvider } from "@/components/ui/avatar";
 import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
@@ -34,6 +37,41 @@ async function SettingsContent(): Promise<ReactElement> {
         <AvatarProvider urls={avatars}>
           <AvatarUploader userId={user.id} displayName={profile.displayName} hasPhoto={user.id in avatars} />
         </AvatarProvider>
+      </section>
+
+      <section aria-labelledby="profile-heading" className="flex flex-col gap-3">
+        <h2 id="profile-heading" className="font-semibold">
+          Profile
+        </h2>
+        <ProfileSettingsForm displayName={profile.displayName} timezone={profile.timezone} />
+      </section>
+
+      <section aria-labelledby="security-heading" className="flex flex-col gap-3">
+        <h2 id="security-heading" className="font-semibold">
+          Security
+        </h2>
+        <PasswordChangeForm />
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Forgot your current password?{" "}
+          <Link href="/forgot-password" className="font-medium underline">
+            Reset it by email
+          </Link>
+          .
+        </p>
+      </section>
+
+      <section aria-labelledby="notifications-heading" className="flex flex-col gap-3">
+        <h2 id="notifications-heading" className="font-semibold">
+          Notifications
+        </h2>
+        <PushToggle />
+      </section>
+
+      <section aria-labelledby="danger-heading" className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <h2 id="danger-heading" className="font-semibold text-red-700 dark:text-red-400">
+          Danger zone
+        </h2>
+        <DeleteAccountForm username={profile.username} />
       </section>
     </>
   );

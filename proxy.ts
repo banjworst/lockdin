@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
 export const config = {
   matcher: [
-    // Every path except Next.js internals and static files (images, icons, etc.).
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Every path except Next.js internals, static files (images, icons, etc.), and the
+    // service worker and web manifest, which browsers fetch on their own and must never
+    // be redirected to the login page.
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

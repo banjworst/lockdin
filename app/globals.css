@@ -40,58 +40,82 @@
     }
   }
 
-  /* Session start (components/timer/locked-in-screen.tsx), timed to the approved mockup:
-     the lock drops in, its shackle pops and snaps shut, a flash and ring mark the impact,
-     then the timer and status fade up. */
-  --animate-lockin-drop: lockin-drop 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* Session start (components/timer/locked-in-screen.tsx). The lock drops in with its
+     shackle swung open, holds, then slams shut at 640ms: the shackle overshoots and
+     settles, the lock shakes, and a flash and ring go off at that moment (forwards fill:
+     hidden by their opacity-0 class until then). */
+  --animate-lockin-drop: lockin-drop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   @keyframes lockin-drop {
     0% {
       transform: translateY(-40px) scale(0.9);
       opacity: 0;
-    }
-    60% {
-      transform: translateY(4px) scale(1.04);
-      opacity: 1;
     }
     100% {
       transform: translateY(0) scale(1);
       opacity: 1;
     }
   }
-  --animate-lockin-shackle: lockin-shackle 900ms ease-out 150ms both;
+  --animate-lockin-shackle: lockin-shackle 1000ms linear both;
   @keyframes lockin-shackle {
     0%,
-    45% {
-      transform: translateY(0) rotate(0deg);
+    50% {
+      /* Open: lifted and swung out around the left leg. */
+      transform: translateY(-3px) rotate(-24deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
     }
-    55% {
-      transform: translateY(-10px) rotate(-8deg);
+    64% {
+      /* Impact: slams past closed. */
+      transform: translateY(1.4px) rotate(3deg);
+      animation-timing-function: ease-out;
     }
-    70% {
-      transform: translateY(2px) rotate(2deg);
+    76% {
+      transform: translateY(-0.6px) rotate(-1deg);
+      animation-timing-function: ease-in-out;
     }
+    88%,
     100% {
       transform: translateY(0) rotate(0deg);
     }
   }
-  --animate-lockin-flash: lockin-flash 500ms ease-out 500ms both;
-  @keyframes lockin-flash {
+  --animate-lockin-shake: lockin-shake 360ms ease-out 640ms both;
+  @keyframes lockin-shake {
     0%,
+    100% {
+      transform: translateX(0) rotate(0deg);
+    }
+    15% {
+      transform: translateX(-5px) rotate(-2deg);
+    }
+    35% {
+      transform: translateX(4px) rotate(1.5deg);
+    }
+    55% {
+      transform: translateX(-3px) rotate(-1deg);
+    }
+    75% {
+      transform: translateX(1.5px) rotate(0.5deg);
+    }
+  }
+  --animate-lockin-flash: lockin-flash 450ms ease-out 640ms forwards;
+  @keyframes lockin-flash {
+    0% {
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.45;
+    }
     100% {
       opacity: 0;
     }
-    50% {
-      opacity: 0.35;
-    }
   }
-  --animate-lockin-ring: lockin-ring 900ms ease-out 500ms both;
+  --animate-lockin-ring: lockin-ring 800ms ease-out 640ms forwards;
   @keyframes lockin-ring {
     0% {
       transform: scale(0.7);
-      opacity: 0.6;
+      opacity: 0.7;
     }
     100% {
-      transform: scale(1.6);
+      transform: scale(1.7);
       opacity: 0;
     }
   }

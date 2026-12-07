@@ -16,7 +16,8 @@ import { TimerBarLoader } from "@/components/timer/timer-bar-loader";
 export default function AppLayout({ children }: { children: ReactNode }): ReactElement {
   return (
     <>
-      <header className="border-b border-zinc-200 dark:border-zinc-800">
+      {/* Above the full-screen Locked In view (z-40), so the nav stays usable while it's open. */}
+      <header className="relative z-45 border-b border-zinc-200 dark:border-zinc-800">
         <nav aria-label="Top" className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link href="/dashboard" className="font-bold tracking-tight">
             LockdIn

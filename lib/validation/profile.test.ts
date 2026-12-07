@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DISPLAY_NAME_MAX_LENGTH, canonicalTimezone, validateProfile } from "./profile";
+import { DISPLAY_NAME_MAX_LENGTH, canonicalTimezone, validateProfile, validateProfileSettings } from "./profile";
 
 const VALID_INPUT = { username: "sam_k", displayName: "Sam K", timezone: "America/Chicago" };
 
@@ -67,5 +67,32 @@ describe("validateProfile", () => {
     const result = validateProfile({ ...VALID_INPUT, timezone: "Mars/Olympus" });
 
     expect(!result.isValid && result.fieldErrors.timezone).toBe("Choose a valid timezone.");
+  });
+});
+
+describe("validateProfileSettings", () => {
+  test("trims the display name and canonicalizes the timezone", () => {
+    expect(validateProfileSettings({ displayName: "  Ana  ", timezone: "america/chicago" })).toEqual({
+      isValid: true,
+      value: { displayName: "Ana", timezone: "America/Chicago" },
+    });
+  });
+
+  test("needs a display name of at most 50 characters", () => {
+    expect(validateProfileSettings({ displayName: " ", timezone: "UTC" })).toEqual({
+      isValid: false,
+      fieldErrors: { displayName: "Enter a display name." },
+    });
+    expect(validateProfileSettings({ displayName: "a".repeat(51), timezone: "UTC" })).toEqual({
+      isValid: false,
+      fieldErrors: { displayName: "Use at most 50 characters." },
+    });
+  });
+
+  test("refuses unknown timezones", () => {
+    expect(validateProfileSettings({ displayName: "Ana", timezone: "Mars/Olympus" })).toEqual({
+      isValid: false,
+      fieldErrors: { timezone: "Choose a valid timezone." },
+    });
   });
 });

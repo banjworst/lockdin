@@ -465,6 +465,14 @@
     // },
   },
 
+  // send-push is called only by the database (private.send_push), which proves itself with
+  // the shared x-push-secret header instead of a user's JWT.
+  "functions": {
+    "send-push": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

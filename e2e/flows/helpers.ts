@@ -211,3 +211,46 @@ export async function useUpRateLimit(
   });
   expect(response.ok).toBe(true);
 }
+
+/**
+ * A password reset link for this account, made by the LOCAL stack's admin API (the same
+ * link the reset email carries), as the path on this site it leads to.
+ */
+export async function recoveryLinkPath(email: string): Promise<string> {
+  const { url, headers } = localAdmin();
+  const response = await fetch(`${url}/auth/v1/admin/generate_link`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "recovery", email }),
+  });
+  expect(response.ok).toBe(true);
+  const link = (await response.json()) as { hashed_token?: string; properties?: { hashed_token?: string } };
+  const token = link.properties?.hashed_token ?? link.hashed_token;
+  expect(token).toBeTruthy();
+  return `/auth/confirm?token_hash=${token}&type=recovery`;
+}
+
+/** Whether an account with this email still exists on the LOCAL stack. */
+export async function localAccountExists(email: string): Promise<boolean> {
+  return findLocalUserId(email).then(
+    () => true,
+    () => false,
+  );
+}
+
+/** How many profile photo files are stored under this user id on the LOCAL stack. */
+export async function avatarFileCount(userId: string): Promise<number> {
+  const { url, headers } = localAdmin();
+  const response = await fetch(`${url}/storage/v1/object/list/avatars`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefix: `${userId}/`, limit: 100 }),
+  });
+  expect(response.ok).toBe(true);
+  return ((await response.json()) as unknown[]).length;
+}
+
+/** The LOCAL account id for this email. */
+export async function localUserId(email: string): Promise<string> {
+  return findLocalUserId(email);
+}

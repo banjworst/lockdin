@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 
 const EMAIL_OTP_TYPES: readonly EmailOtpType[] = ["email", "signup", "recovery", "email_change"];
 const DEFAULT_NEXT = "/onboarding";
+/** A password reset link signs the person in, then asks for the new password. */
+const RECOVERY_NEXT = "/reset-password";
 const FAILURE_PATH = "/login?error=confirm_failed";
 
 function isEmailOtpType(value: string | null): value is EmailOtpType {
@@ -22,7 +24,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   const code = searchParams.get("code");
-  const next = safeNextPath(searchParams.get("next")) ?? DEFAULT_NEXT;
+  const next = safeNextPath(searchParams.get("next")) ?? (type === "recovery" ? RECOVERY_NEXT : DEFAULT_NEXT);
 
   const supabase = await createClient();
   let failure: unknown = "confirmation link is missing its token";

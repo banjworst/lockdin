@@ -46,3 +46,24 @@ export function validateProfile(raw: ProfileInput): ValidationResult<ProfileInpu
 
   return toResult({ username, displayName, timezone: timezone ?? "" }, errors);
 }
+
+export interface ProfileSettingsInput {
+  displayName: string;
+  timezone: string;
+}
+
+/** Settings can change the display name and timezone; the username stays as chosen. */
+export function validateProfileSettings(raw: ProfileSettingsInput): ValidationResult<ProfileSettingsInput> {
+  const displayName = raw.displayName.trim();
+  const timezone = canonicalTimezone(raw.timezone);
+  const errors: FieldErrors<ProfileSettingsInput> = {};
+  if (!displayName) {
+    errors.displayName = "Enter a display name.";
+  } else if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
+    errors.displayName = `Use at most ${DISPLAY_NAME_MAX_LENGTH} characters.`;
+  }
+  if (!timezone) {
+    errors.timezone = "Choose a valid timezone.";
+  }
+  return toResult({ displayName, timezone: timezone ?? "" }, errors);
+}
