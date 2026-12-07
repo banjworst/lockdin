@@ -8,10 +8,14 @@ export const CHECK_IN_SECONDS = 2 * 60 * 60;
 export const STATUS_STATES = ["locked_in", "off_the_clock", "resting"] as const;
 export type StatusState = (typeof STATUS_STATES)[number];
 
+/**
+ * What people see. `resting` is the stored value (PRD: vacation or an extended break);
+ * it is shown as "Vacation mode".
+ */
 export const STATUS_LABELS: Record<StatusState, string> = {
   locked_in: "Locked In",
   off_the_clock: "Off the Clock",
-  resting: "Resting",
+  resting: "Vacation mode",
 };
 
 /** Unknown or missing values read as Off the Clock, the same as having no status row. */

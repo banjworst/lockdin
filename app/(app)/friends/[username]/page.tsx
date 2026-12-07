@@ -5,8 +5,10 @@ import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
 import { OlderSessionsLink, SessionList } from "@/components/sessions/session-list";
 import { LiveStatusPill, LiveStatusProvider } from "@/components/timer/live-status";
+import { Avatar, AvatarProvider } from "@/components/ui/avatar";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
+import { getAvatarUrls } from "@/lib/avatars/queries";
 import { getFriend } from "@/lib/friends/queries";
 import { listVisibleGoalsOf } from "@/lib/goals/queries";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
@@ -40,67 +42,71 @@ async function FriendContent({
     notFound();
   }
   const before = readCursor(query.before);
-  const [goals, page, statuses] = await Promise.all([
+  const [goals, page, statuses, avatars] = await Promise.all([
     listVisibleGoalsOf(friend.userId),
     listUserSessions(friend.userId, before),
     listStatuses([friend.userId]),
+    getAvatarUrls([friend.userId]),
   ]);
   const basePath = `/friends/${friend.username}`;
 
   return (
-    <LiveStatusProvider initial={statuses}>
-      <Link href="/friends" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
-        ← Friends
-      </Link>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">{friend.displayName}</h1>
-            <p className="text-sm text-zinc-500">@{friend.username}</p>
+    <AvatarProvider urls={avatars}>
+      <LiveStatusProvider initial={statuses}>
+        <Link href="/friends" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+          ← Friends
+        </Link>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar userId={friend.userId} displayName={friend.displayName} size="lg" />
+            <div>
+              <h1 className="text-2xl font-semibold">{friend.displayName}</h1>
+              <p className="text-sm text-zinc-500">@{friend.username}</p>
+            </div>
+            <LiveStatusPill userId={friend.userId} />
           </div>
-          <LiveStatusPill userId={friend.userId} />
-        </div>
-        <InlineAction
-          action={removeConnection}
-          fields={{ connectionId: friend.connectionId }}
-          label="Unfriend"
-          pendingLabel="Removing…"
-          tone="secondary"
-          confirmLabel={`Unfriend ${friend.displayName}`}
-        />
-      </header>
+          <InlineAction
+            action={removeConnection}
+            fields={{ connectionId: friend.connectionId }}
+            label="Unfriend"
+            pendingLabel="Removing…"
+            tone="secondary"
+            confirmLabel={`Unfriend ${friend.displayName}`}
+          />
+        </header>
 
-      {before ? null : (
-        <section aria-labelledby="goals-heading" className="flex flex-col gap-3">
-          <h2 id="goals-heading" className="font-semibold">
-            Goals
+        {before ? null : (
+          <section aria-labelledby="goals-heading" className="flex flex-col gap-3">
+            <h2 id="goals-heading" className="font-semibold">
+              Goals
+            </h2>
+            {goals.length === 0 ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {friend.displayName} hasn&apos;t shared any goals with friends yet.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {goals.map((goal) => (
+                  <GoalCard key={goal.id} goal={goal} />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        <section aria-labelledby="sessions-heading" className="flex flex-col gap-3">
+          <h2 id="sessions-heading" className="font-semibold">
+            Sessions
           </h2>
-          {goals.length === 0 ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              {friend.displayName} hasn&apos;t shared any goals with friends yet.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {goals.map((goal) => (
-                <GoalCard key={goal.id} goal={goal} />
-              ))}
-            </ul>
-          )}
+          <SessionList
+            sessions={page.sessions}
+            timezone={profile.timezone}
+            nowMs={page.loadedAtMs}
+            emptyMessage={before ? "No older sessions." : "No sessions on these goals yet."}
+          />
+          <OlderSessionsLink href={page.next ? `${basePath}?before=${encodeURIComponent(writeCursor(page.next))}` : null} />
         </section>
-      )}
-
-      <section aria-labelledby="sessions-heading" className="flex flex-col gap-3">
-        <h2 id="sessions-heading" className="font-semibold">
-          Sessions
-        </h2>
-        <SessionList
-          sessions={page.sessions}
-          timezone={profile.timezone}
-          nowMs={page.loadedAtMs}
-          emptyMessage={before ? "No older sessions." : "No sessions on these goals yet."}
-        />
-        <OlderSessionsLink href={page.next ? `${basePath}?before=${encodeURIComponent(writeCursor(page.next))}` : null} />
-      </section>
-    </LiveStatusProvider>
+      </LiveStatusProvider>
+    </AvatarProvider>
   );
 }

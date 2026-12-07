@@ -103,9 +103,9 @@ test.describe("timer", () => {
     await endSession(ana.page);
     await expect(memberRow(ben.page, "Ana").getByText("Off the Clock")).toBeVisible();
 
-    await timer(ana.page).getByRole("button", { name: "Set Resting" }).click();
-    await expect(timer(ana.page).getByText("Resting")).toBeVisible();
-    await expect(memberRow(ben.page, "Ana").getByText("Resting")).toBeVisible();
+    await timer(ana.page).getByRole("button", { name: "Set vacation mode" }).click();
+    await expect(timer(ana.page).getByText("Vacation mode", { exact: true })).toBeVisible();
+    await expect(memberRow(ben.page, "Ana").getByText("Vacation mode")).toBeVisible();
     // A private goal's title never appears to group mates, only the status.
     await expect(ben.page.getByText("Journal")).toHaveCount(0);
   });

@@ -3,6 +3,7 @@
 import { useState, type ReactElement } from "react";
 import { removeMember, setMemberRole } from "@/app/(app)/groups/[id]/actions";
 import { LiveStatusPill } from "@/components/timer/live-status";
+import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button-styles";
 import { InlineAction } from "@/components/ui/inline-action";
 import type { GroupMember } from "@/lib/groups/queries";
@@ -46,6 +47,7 @@ export function MemberList({ groupId, members, currentUserId, isAdmin }: MemberL
           return (
             <li key={member.userId} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="flex items-center gap-3">
+                <Avatar userId={member.userId} displayName={member.displayName} />
                 <div>
                   <p className="font-medium">
                     {member.displayName}

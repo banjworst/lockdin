@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { OlderSessionsLink, SessionList } from "@/components/sessions/session-list";
+import { AvatarProvider } from "@/components/ui/avatar";
 import { requireProfile } from "@/lib/auth/session";
+import { getAvatarUrls } from "@/lib/avatars/queries";
 import { getGroupDetail } from "@/lib/groups/queries";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
 import { listGroupSessions } from "@/lib/sessions/queries";
@@ -36,10 +38,11 @@ async function GroupSessionsContent({
   }
   const before = readCursor(query.before);
   const page = await listGroupSessions(group.id, before);
+  const avatars = await getAvatarUrls(page.sessions.map((session) => session.userId));
   const basePath = `/groups/${group.id}/sessions`;
 
   return (
-    <>
+    <AvatarProvider urls={avatars}>
       <Link href={`/groups/${group.id}`} className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
         ← {group.name}
       </Link>
@@ -55,12 +58,13 @@ async function GroupSessionsContent({
         sessions={page.sessions.map((session) => ({
           ...session,
           personName: session.userId === user.id ? "You" : session.displayName,
+          person: { userId: session.userId, displayName: session.displayName },
         }))}
         timezone={profile.timezone}
         nowMs={page.loadedAtMs}
         emptyMessage={before ? "No older sessions." : "No sessions yet."}
       />
       <OlderSessionsLink href={page.next ? `${basePath}?before=${encodeURIComponent(writeCursor(page.next))}` : null} />
-    </>
+    </AvatarProvider>
   );
 }

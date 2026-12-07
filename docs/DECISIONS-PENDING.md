@@ -110,3 +110,9 @@ along the way:
     or Postmark, a new external account plus DNS records for the domain), connect it
     under Authentication → Emails → SMTP, then turn "Confirm email" back on. The app
     already handles both settings (`/check-email` vs `/onboarding` after sign-up).
+23. **Delete profile photos with the account.** Photos live in the private `avatars` bucket.
+    Storage refuses SQL deletes (`protect_objects_delete`), so the database cascade that
+    removes a deleted account's rows can't remove its photo. When in-app account deletion
+    is built (PRD 4.1), it must also delete the files in `avatars/<user id>/` through the
+    Storage API. Until then, deleting a user in the Supabase dashboard leaves their photo
+    file behind (unreachable: no profile points to it and no one can read that folder).

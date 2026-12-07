@@ -5,8 +5,10 @@ import { GoalCard } from "@/components/goals/goal-card";
 import { WeeklyTotals } from "@/components/goals/weekly-totals";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { LockedInNow } from "@/components/timer/locked-in-now";
+import { Avatar, AvatarProvider } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
+import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listMyGoals } from "@/lib/goals/queries";
 import { listPeopleWithVisibleStatus, listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
@@ -25,15 +27,19 @@ export default function DashboardPage(): ReactElement {
 async function DashboardContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile();
   const [goals, people] = await Promise.all([listMyGoals(user.id), listPeopleWithVisibleStatus(user.id)]);
-  const statuses = await listStatuses(people.map((person) => person.userId));
+  const peopleIds = people.map((person) => person.userId);
+  const [statuses, avatars] = await Promise.all([listStatuses(peopleIds), getAvatarUrls([user.id, ...peopleIds])]);
 
   return (
-    <>
-      <header>
-        <h1 className="text-2xl font-semibold">Hi, {profile.displayName}</h1>
-        <p className="text-sm text-zinc-500">
-          @{profile.username} · {timezoneLabel(profile.timezone)}
-        </p>
+    <AvatarProvider urls={avatars}>
+      <header className="flex items-center gap-3">
+        <Avatar userId={user.id} displayName={profile.displayName} />
+        <div>
+          <h1 className="text-2xl font-semibold">Hi, {profile.displayName}</h1>
+          <p className="text-sm text-zinc-500">
+            @{profile.username} · {timezoneLabel(profile.timezone)}
+          </p>
+        </div>
       </header>
       {/* Hidden until you have a group mate or friend whose status you can see. */}
       {people.length > 0 ? (
@@ -67,6 +73,6 @@ async function DashboardContent(): Promise<ReactElement> {
           </ul>
         )}
       </section>
-    </>
+    </AvatarProvider>
   );
 }

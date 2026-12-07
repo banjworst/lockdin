@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
 import type { GroupMember } from "@/lib/groups/queries";
 import { listGroupGoals, type GroupGoal } from "@/lib/goals/queries";
+import { Avatar } from "@/components/ui/avatar";
 
 interface MemberGoalsProps {
   groupId: string;
@@ -33,7 +34,8 @@ export async function MemberGoals({ groupId, members, currentUserId }: MemberGoa
       ) : (
         membersWithGoals.map((member) => (
           <div key={member.userId} className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">
+            <h3 className="flex items-center gap-2 text-sm font-medium">
+              <Avatar userId={member.userId} displayName={member.displayName} size="sm" />
               {member.userId === currentUserId ? "You" : member.displayName}
             </h3>
             <ul className="flex flex-col gap-3">
