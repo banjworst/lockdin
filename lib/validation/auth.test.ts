@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { validateLogIn, validateSignUp } from "./auth";
+import { validateLogIn, validatePasswordChange, validateSignUp } from "./auth";
 
 const STRONG_PASSWORD = "Correct-h0rse";
 
@@ -72,5 +72,33 @@ describe("validateLogIn", () => {
     const result = validateLogIn({ email: "nope", password: "abc" });
 
     expect(!result.isValid && result.fieldErrors.email).toBe("Enter a valid email address.");
+  });
+});
+
+describe("validatePasswordChange", () => {
+  const strong = "N3w-password!";
+
+  test("accepts a current password and a new one that meets the rules", () => {
+    expect(validatePasswordChange({ currentPassword: "old", newPassword: strong }).isValid).toBe(true);
+  });
+
+  test("needs the current password", () => {
+    expect(validatePasswordChange({ currentPassword: "", newPassword: strong })).toEqual({
+      isValid: false,
+      fieldErrors: { currentPassword: "Enter your current password." },
+    });
+  });
+
+  test("holds the new password to the sign-up rules", () => {
+    const result = validatePasswordChange({ currentPassword: "old", newPassword: "short" });
+    expect(result.isValid).toBe(false);
+    expect(!result.isValid && result.fieldErrors.newPassword).toMatch(/^Password needs: /);
+  });
+
+  test("refuses reusing the current password", () => {
+    expect(validatePasswordChange({ currentPassword: strong, newPassword: strong })).toEqual({
+      isValid: false,
+      fieldErrors: { newPassword: "Choose a password different from your current one." },
+    });
   });
 });

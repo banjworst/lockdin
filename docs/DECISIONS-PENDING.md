@@ -116,3 +116,11 @@ along the way:
     is built (PRD 4.1), it must also delete the files in `avatars/<user id>/` through the
     Storage API. Until then, deleting a user in the Supabase dashboard leaves their photo
     file behind (unreachable: no profile points to it and no one can read that folder).
+    **Done 2026-12-07:** Settings > Danger zone removes the files first, then deletes the
+    account. Deleting a user from the Supabase dashboard still leaves the file behind.
+24. **Weekly-total db tests fail in the first hours of each week.** `weekly_totals.test.sql`
+    puts sessions 1 to 2.5 hours before `now()` and expects them in "this week" (Chicago).
+    Run just after Monday midnight Central, they fall into last week and 6 tests fail.
+    The e2e flows `history.spec.ts` and `leaderboard.spec.ts` do the same (a backdated
+    60-minute session lands yesterday and last week just after midnight). The code is
+    fine; the tests should pin their own clock (e.g. midweek timestamps).

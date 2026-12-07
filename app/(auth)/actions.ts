@@ -4,11 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { rememberPostSignupPath } from "@/lib/auth/post-auth-redirect";
+import { requireUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { describeError } from "@/lib/errors";
 import type { FormState } from "@/lib/auth/form-state";
 import { createClient } from "@/lib/supabase/server";
-import { validateLogIn, validateSignUp } from "@/lib/validation/auth";
+import { validateEmail, validateLogIn, validateSignUp } from "@/lib/validation/auth";
+import { newPasswordError } from "@/lib/validation/password";
 import { readString } from "@/lib/validation/shared";
 
 type CredentialField = "email" | "password";
@@ -95,4 +97,59 @@ export async function signOut(): Promise<void> {
     throw new Error("Could not sign out. Please try again.");
   }
   redirect("/login");
+}
+
+// ---------------------------------------------------------------------------
+// Forgot password: email a reset link, then set a new password
+// ---------------------------------------------------------------------------
+
+export type ResetRequestState = FormState<"email">;
+
+/** Where the reset email link lands: the confirm route signs them in, then this page. */
+const RESET_PASSWORD_PATH = "/reset-password";
+
+export async function requestPasswordReset(_prev: ResetRequestState, formData: FormData): Promise<ResetRequestState> {
+  const { email, error: emailError } = validateEmail(readString(formData, "email"));
+  if (emailError) {
+    return { fieldErrors: { email: emailError }, values: { email } };
+  }
+  const origin = (await headers()).get("origin");
+  if (!origin) {
+    return { error: GENERIC_ERROR, values: { email } };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(RESET_PASSWORD_PATH)}`,
+  });
+  if (error) {
+    console.error(`Password reset request failed: ${describeError(error)}`);
+    if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
+      return { error: "We have sent too many emails recently. Wait a few minutes and try again.", values: { email } };
+    }
+  }
+  // The same answer whether or not an account uses this email, so the form can't be
+  // used to find out who has an account.
+  return { notice: "If an account uses that email, we've sent it a link to reset your password.", values: { email } };
+}
+
+export type NewPasswordState = FormState<"password">;
+
+/** Sets a new password for whoever the reset link signed in. */
+export async function setNewPassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
+  await requireUser();
+  const password = readString(formData, "password");
+  const passwordError = newPasswordError(password);
+  if (passwordError) {
+    return { fieldErrors: { password: passwordError } };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error(`Setting a new password failed: ${describeError(error)}`);
+    return {
+      error: error.code === "same_password" ? "Choose a password different from your old one." : friendlyAuthError(error),
+    };
+  }
+  redirect("/dashboard");
 }

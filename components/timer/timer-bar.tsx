@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   startTransition,
   useActionState,
@@ -108,6 +109,13 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
     if (!state.timer.session) {
       setIsExpanded(false);
     }
+  }
+  // Going to another page (the nav stays usable above the view) minimizes it.
+  const pathname = usePathname();
+  const [seenPathname, setSeenPathname] = useState(pathname);
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    setIsExpanded(false);
   }
   const minimize = useCallback(() => setIsExpanded(false), []);
   function onStartClick(): void {

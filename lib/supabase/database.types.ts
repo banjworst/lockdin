@@ -201,6 +201,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"rate_limits": {
                   Row: {
                     "action": string,"count": number,"user_id": string,"window_start": string
@@ -316,6 +330,9 @@ isOneToOne: false
             "accept_group_invite":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"delete_own_account":
+{ Args: { "p_username": string }; Returns: undefined
+                           },
 "dismiss_admin_handoff_notice":
 { Args: { "p_group_id": string }; Returns: undefined
                            },
@@ -374,6 +391,9 @@ isOneToOne: false
                            },
 "save_group_goal":
 { Args: { "p_deadline"?: string,"p_group_id": string,"p_target_hours"?: number,"p_title": string }; Returns: string
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "send_connection_request":
 { Args: { "p_username": string }; Returns: string

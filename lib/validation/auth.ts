@@ -9,7 +9,7 @@ export interface Credentials {
   password: string;
 }
 
-function validateEmail(rawEmail: string): { email: string; error?: string } {
+export function validateEmail(rawEmail: string): { email: string; error?: string } {
   const email = rawEmail.trim().toLowerCase();
   if (!email) {
     return { email, error: "Enter your email." };
@@ -45,4 +45,24 @@ export function validateLogIn(raw: Credentials): ValidationResult<Credentials> {
     errors.password = "Enter your password.";
   }
   return toResult({ email, password: raw.password }, errors);
+}
+
+export interface PasswordChange {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Changing a password: the current one must be given, and the new one meets the rules. */
+export function validatePasswordChange(raw: PasswordChange): ValidationResult<PasswordChange> {
+  const errors: FieldErrors<PasswordChange> = {};
+  if (!raw.currentPassword) {
+    errors.currentPassword = "Enter your current password.";
+  }
+  const newError = newPasswordError(raw.newPassword);
+  if (newError) {
+    errors.newPassword = newError;
+  } else if (raw.newPassword === raw.currentPassword) {
+    errors.newPassword = "Choose a password different from your current one.";
+  }
+  return toResult(raw, errors);
 }

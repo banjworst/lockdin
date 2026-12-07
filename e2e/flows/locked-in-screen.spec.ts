@@ -52,6 +52,13 @@ test.describe("full-screen Locked In view", () => {
     await openFullScreen(page).click();
     await expect(screen).toBeVisible();
 
+    // The nav stays usable above it; going to another page minimizes it.
+    await page.getByRole("link", { name: "Goals" }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+    await expect(screen).toBeHidden();
+    await openFullScreen(page).click();
+    await expect(screen).toBeVisible();
+
     // Escape minimizes too, and so does a tap anywhere on it.
     await page.keyboard.press("Escape");
     await expect(screen).toBeHidden();
