@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
 import Link from "next/link";
-import { DeleteAccountForm, PasswordChangeForm, ProfileSettingsForm } from "@/components/settings/account-forms";
+import {
+  DeleteAccountForm,
+  PasswordChangeForm,
+  ProfileSettingsForm,
+  WeeklyTargetForm,
+} from "@/components/settings/account-forms";
 import { AvatarUploader } from "@/components/settings/avatar-uploader";
 import { PushToggle } from "@/components/settings/push-toggle";
 import { AvatarProvider } from "@/components/ui/avatar";
 import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
+import { getMyWeeklyTargetHours } from "@/lib/progress/queries";
 
 export const metadata: Metadata = { title: "Settings · LockdIn" };
 
@@ -20,7 +26,7 @@ export default function SettingsPage(): ReactElement {
 
 async function SettingsContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile("/settings");
-  const avatars = await getAvatarUrls([user.id]);
+  const [avatars, weeklyTargetHours] = await Promise.all([getAvatarUrls([user.id]), getMyWeeklyTargetHours(user.id)]);
 
   return (
     <>
@@ -44,6 +50,13 @@ async function SettingsContent(): Promise<ReactElement> {
           Profile
         </h2>
         <ProfileSettingsForm displayName={profile.displayName} timezone={profile.timezone} />
+      </section>
+
+      <section aria-labelledby="weekly-target-heading" className="flex flex-col gap-3">
+        <h2 id="weekly-target-heading" className="font-semibold">
+          Weekly target
+        </h2>
+        <WeeklyTargetForm targetHours={weeklyTargetHours} />
       </section>
 
       <section aria-labelledby="security-heading" className="flex flex-col gap-3">

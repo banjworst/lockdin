@@ -229,6 +229,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"resting_periods": {
+                  Row: {
+                    "ended_at": string | null,"id": string,"started_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at"?: string | null,"id"?: string,"started_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ended_at"?: string | null,"id"?: string,"started_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resting_periods_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_stretches": {
                   Row: {
                     "ended_at": string,"goal_id": string,"id": string,"session_id": string,"started_at": string,"user_id": string
@@ -307,6 +327,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"weekly_targets": {
+                  Row: {
+                    "target_hours": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "target_hours": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "target_hours"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "weekly_targets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -368,6 +408,11 @@ isOneToOne: false
 "my_group_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"group_id": string,"group_name": string,"invite_id": string,"inviter_display_name": string,"member_count": number
+            }[]
+                           },
+"my_streak_days":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"kind": string
             }[]
                            },
 "my_weekly_totals":

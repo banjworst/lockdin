@@ -156,3 +156,11 @@ Calls made while building (confirm or change):
     years out reads "more than 5 years away". A running session counts as it goes. Shown on
     your own goals (Home, Goals, the goal page) and on a group's common goal ("If the group
     keeps going…"), not on other people's goals. Dates are on the viewer's own calendar.
+26. **Streaks are only shown to you**, on Home, for now. Group mates don't see them. A day
+    counts on your own calendar; a session past midnight counts on both days. A paused
+    (unfinished) session doesn't count until it ends. Resting history is new: it is
+    recorded from 2026-12-08 on, so earlier Resting days aren't known.
+27. **The weekly target lives in its own owner-only table**, not on the profile row,
+    because group mates can read profiles. It's set in Settings; Home shows a ring.
+28. **The "your streak ends at midnight" reminder** needs a scheduled job (pg_cron) to
+    send pushes at a set local time. It's deferred to step 6 (notifications).

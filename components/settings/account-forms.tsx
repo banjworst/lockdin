@@ -5,9 +5,11 @@ import {
   changePassword,
   deleteAccount,
   updateProfile,
+  updateWeeklyTarget,
   type DeleteAccountState,
   type PasswordChangeState,
   type ProfileSettingsState,
+  type WeeklyTargetState,
 } from "@/app/(app)/settings/actions";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -17,6 +19,7 @@ import { TextField } from "@/components/ui/text-field";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/validation/password";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validation/profile";
+import { WEEKLY_TARGET_HOURS_MAX } from "@/lib/validation/weekly-target";
 
 function Notice({ message }: { message?: string }): ReactElement {
   return (
@@ -50,6 +53,34 @@ export function ProfileSettingsForm({ displayName, timezone }: { displayName: st
       <div className="flex items-center gap-3">
         <SubmitButton isPending={isPending} pendingLabel="Saving…">
           Save profile
+        </SubmitButton>
+        <Notice message={state.notice} />
+      </div>
+    </form>
+  );
+}
+
+/** Hours per week across all goals, shown as a ring on Home. Blank removes it. */
+export function WeeklyTargetForm({ targetHours }: { targetHours: number | null }): ReactElement {
+  const [state, formAction, isPending] = useActionState<WeeklyTargetState, FormData>(updateWeeklyTarget, {});
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <FormAlert message={state.error} />
+      <TextField
+        name="targetHours"
+        label="Hours per week (optional)"
+        type="number"
+        inputMode="decimal"
+        min={0.01}
+        max={WEEKLY_TARGET_HOURS_MAX}
+        step={0.01}
+        defaultValue={state.values?.targetHours ?? (targetHours === null ? "" : String(targetHours))}
+        hint="Across all your goals. Leave blank for no target."
+        error={state.fieldErrors?.targetHours}
+      />
+      <div className="flex items-center gap-3">
+        <SubmitButton isPending={isPending} pendingLabel="Saving…">
+          Save target
         </SubmitButton>
         <Notice message={state.notice} />
       </div>

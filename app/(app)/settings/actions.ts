@@ -9,6 +9,7 @@ import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { validatePasswordChange } from "@/lib/validation/auth";
 import { validateProfileSettings } from "@/lib/validation/profile";
+import { validateWeeklyTarget } from "@/lib/validation/weekly-target";
 import { readString } from "@/lib/validation/shared";
 
 export interface AvatarActionResult {
@@ -106,6 +107,38 @@ export async function updateProfile(_prev: ProfileSettingsState, formData: FormD
   }
   refresh();
   return { notice: "Profile saved.", values: result.value };
+}
+
+// ---------------------------------------------------------------------------
+// Weekly target: hours per week across all goals (PRD 4.9, decision P3)
+// ---------------------------------------------------------------------------
+
+export type WeeklyTargetState = FormState<"targetHours">;
+
+export async function updateWeeklyTarget(_prev: WeeklyTargetState, formData: FormData): Promise<WeeklyTargetState> {
+  const { user } = await requireProfile();
+  const raw = readString(formData, "targetHours");
+  const result = validateWeeklyTarget(raw);
+  if (!result.isValid) {
+    return { fieldErrors: result.fieldErrors, values: { targetHours: raw } };
+  }
+  const supabase = await createClient();
+  const { targetHours } = result.value;
+  const { error } =
+    targetHours === null
+      ? await supabase.from("weekly_targets").delete().eq("user_id", user.id)
+      : await supabase
+          .from("weekly_targets")
+          .upsert({ user_id: user.id, target_hours: targetHours, updated_at: new Date().toISOString() });
+  if (error) {
+    console.error(`Saving weekly target failed: ${describeError(error)}`);
+    return { error: "Could not save your weekly target. Please try again.", values: { targetHours: raw } };
+  }
+  refresh();
+  return {
+    notice: targetHours === null ? "Weekly target removed." : "Weekly target saved.",
+    values: { targetHours: targetHours === null ? "" : String(targetHours) },
+  };
 }
 
 // ---------------------------------------------------------------------------

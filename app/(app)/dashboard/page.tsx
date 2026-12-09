@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
+import { StreakBadge } from "@/components/goals/streak-badge";
 import { WeeklyTotals } from "@/components/goals/weekly-totals";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { LockedInNow } from "@/components/timer/locked-in-now";
@@ -10,6 +11,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listMyGoals } from "@/lib/goals/queries";
+import { getMyStreak, getMyWeeklyTargetHours } from "@/lib/progress/queries";
 import { listPeopleWithVisibleStatus, listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
 
@@ -26,7 +28,12 @@ export default function DashboardPage(): ReactElement {
 /** Who's locked in now, this week's time and goals at a glance. */
 async function DashboardContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile();
-  const [goals, people] = await Promise.all([listMyGoals(user.id), listPeopleWithVisibleStatus(user.id)]);
+  const [goals, people, streak, weeklyTargetHours] = await Promise.all([
+    listMyGoals(user.id),
+    listPeopleWithVisibleStatus(user.id),
+    getMyStreak(profile.timezone),
+    getMyWeeklyTargetHours(user.id),
+  ]);
   const peopleIds = people.map((person) => person.userId);
   const [statuses, avatars] = await Promise.all([listStatuses(peopleIds), getAvatarUrls([user.id, ...peopleIds])]);
 
@@ -41,13 +48,14 @@ async function DashboardContent(): Promise<ReactElement> {
           </p>
         </div>
       </header>
+      <StreakBadge streak={streak} />
       {/* Hidden until you have a group mate or friend whose status you can see. */}
       {people.length > 0 ? (
         <LiveStatusProvider initial={statuses}>
           <LockedInNow people={people} />
         </LiveStatusProvider>
       ) : null}
-      <WeeklyTotals timezone={profile.timezone} />
+      <WeeklyTotals timezone={profile.timezone} targetHours={weeklyTargetHours} />
       <section aria-labelledby="dashboard-goals" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
           <h2 id="dashboard-goals" className="font-semibold">

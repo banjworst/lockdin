@@ -1,19 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactElement } from "react";
 import { useElapsedMs } from "@/components/ui/use-elapsed";
 import { formatDuration } from "@/lib/goals/format";
 import { liveSeconds } from "@/lib/weeks/live";
 import type { WeeklyGoalTotal } from "@/lib/weeks/queries";
+import { WeeklyTargetRing } from "./weekly-target-ring";
 
 interface LiveWeeklyTotalsProps {
   goals: WeeklyGoalTotal[];
   /** Changes every time the server loads the totals, restarting the live count. */
   loadKey: string;
+  /** The user's weekly target, or null if they haven't set one. */
+  targetSeconds: number | null;
 }
 
 /** The week's total and per-goal times, adding a running session's time once a minute. */
-export function LiveWeeklyTotals({ goals, loadKey }: LiveWeeklyTotalsProps): ReactElement {
+export function LiveWeeklyTotals({ goals, loadKey, targetSeconds }: LiveWeeklyTotalsProps): ReactElement {
   const isTicking = goals.some((goal) => goal.secondsLeft !== null && goal.secondsLeft > 0);
   const elapsedMs = useElapsedMs(loadKey, isTicking);
   const totals = goals
@@ -23,9 +27,25 @@ export function LiveWeeklyTotals({ goals, loadKey }: LiveWeeklyTotalsProps): Rea
 
   return (
     <>
-      <p className="font-mono text-2xl tabular-nums" aria-label={`Total this week: ${formatDuration(weekSeconds)}`}>
-        {formatDuration(weekSeconds)}
-      </p>
+      <div className="flex items-center gap-4">
+        {targetSeconds !== null ? <WeeklyTargetRing weekSeconds={weekSeconds} targetSeconds={targetSeconds} /> : null}
+        <div>
+          <p className="font-mono text-2xl tabular-nums" aria-label={`Total this week: ${formatDuration(weekSeconds)}`}>
+            {formatDuration(weekSeconds)}
+          </p>
+          {targetSeconds !== null ? (
+            <p className="text-sm text-zinc-500">
+              {weekSeconds >= targetSeconds
+                ? `Weekly target of ${formatDuration(targetSeconds)} reached`
+                : `${formatDuration(targetSeconds - weekSeconds)} to go of ${formatDuration(targetSeconds)}`}
+            </p>
+          ) : (
+            <Link href="/settings" className="text-sm text-zinc-500 underline hover:text-zinc-900 dark:hover:text-zinc-100">
+              Set a weekly target
+            </Link>
+          )}
+        </div>
+      </div>
       {totals.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">No time logged this week yet.</p>
       ) : (
