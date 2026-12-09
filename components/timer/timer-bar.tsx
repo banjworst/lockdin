@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   startTransition,
   useActionState,
@@ -16,6 +16,7 @@ import { timerAction, type TimerActionState } from "@/app/(app)/timer/actions";
 import { buttonClass } from "@/components/ui/button-styles";
 import { floorToMinute } from "@/lib/goals/format";
 import { formatClock, viewTimer, type TimerView } from "@/lib/timer/clock";
+import { LOCK_IN_EVENT } from "@/lib/timer/lock-in-event";
 import type { LoggableGoal, TimerState } from "@/lib/timer/queries";
 import { useLiveProgress } from "./live-progress";
 import { LockedInScreen } from "./locked-in-screen";
@@ -131,6 +132,25 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
     setStartingTitle(goals.find((goal) => goal.id === goalId)?.title ?? null);
     setIsExpanded(true);
   }
+  // The tab bar's Lock In button: open the running session, or ready the goal picker.
+  const router = useRouter();
+  const hasSession = session !== null;
+  const hasGoals = goals.length > 0;
+  useEffect(() => {
+    function onLockIn(event: Event): void {
+      event.preventDefault();
+      if (hasSession) {
+        setIsExpanded(true);
+      } else if (hasGoals) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        goalSelectRef.current?.focus({ preventScroll: true });
+      } else {
+        router.push("/goals/new");
+      }
+    }
+    window.addEventListener(LOCK_IN_EVENT, onLockIn);
+    return () => window.removeEventListener(LOCK_IN_EVENT, onLockIn);
+  }, [hasSession, hasGoals, router]);
   const isStarting = !session && isPending;
   const showsScreen = isExpanded && (session !== null || isStarting);
   const isRunning = session !== null && !isPaused;

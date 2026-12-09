@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PeopleTabs } from "@/components/layout/people-tabs";
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -8,19 +9,22 @@ import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
 import { listMyGroups, listMyInvites, type GroupSummary, type MyInvite } from "@/lib/groups/queries";
 import { timezoneLabel } from "@/lib/timezones";
 import { acceptInvite, declineInvite } from "./actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = { title: "Groups · LockdIn" };
 
 export default function GroupsPage(): ReactElement {
   return (
     <>
+      <PeopleTabs current="groups" />
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Groups</h1>
         <Link href="/groups/new" className={buttonClass("primary", "sm")}>
           New group
         </Link>
       </header>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="list" />}>
         <GroupsOverview />
       </Suspense>
     </>
@@ -51,9 +55,11 @@ async function GroupsOverview(): Promise<ReactElement> {
           Your groups
         </h2>
         {groups.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">
-            You are not in any groups yet. Create one, or ask a friend to invite you.
-          </p>
+          <EmptyState
+            title="You're not in any groups yet"
+            body="A group shows who's Locked In right now and ranks everyone's hours each week, for up to 25 people. Create one, or ask a friend to invite you."
+            action={{ href: "/groups/new", label: "New group" }}
+          />
         ) : (
           <ul className="flex flex-col gap-3">
             {groups.map((group) => (

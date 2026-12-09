@@ -219,3 +219,18 @@ Calls made while building (confirm or change):
     group's own week), your streak (as of today), and where your goals with a target are
     headed at today's pace. No push or email for it yet; a Monday push could come with
     step 8's notification work if wanted.
+40. **Navigation (step 8):** phones get a bottom bar of Home · Groups · Lock In · Activity ·
+    You. Lock In opens the running session full screen, or puts you on the timer's goal
+    picker (one tap from Start), or goes to New goal if you have none. It deliberately
+    does not start a session by itself. Groups holds Friends too (a Groups | Friends
+    switch); You links to Goals, History, Weekly recap, Friends and Settings. Wider
+    screens keep the top bar: Groups · Activity · You. No URLs changed.
+41. **Onboarding** is three steps: profile, a first goal (skippable), then "Work alongside
+    others" (create a group, add a friend, or go to Home). Invite links and other saved
+    destinations still skip straight to where they point after the profile step.
+42. **Push pre-prompt:** after a finished session, the complete sheet asks in our own
+    words before the browser's permission prompt. Answered once per browser ("Not now"
+    included); Settings keeps the full switch. Never asked at sign-up.
+43. **Loading and empty states:** every page shows a grey skeleton shaped like the page
+    (no pulse under reduced motion) instead of "Loading…"; empty lists explain what goes
+    there and offer the next step.

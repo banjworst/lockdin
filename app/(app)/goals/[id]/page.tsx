@@ -12,6 +12,7 @@ import { getMyGoal } from "@/lib/goals/queries";
 import { listMyGroups } from "@/lib/groups/queries";
 import { isUuid } from "@/lib/validation/shared";
 import { deleteGoal } from "../actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Edit goal · LockdIn" };
 
@@ -21,7 +22,7 @@ export default function GoalPage({ params }: PageProps<"/goals/[id]">): ReactEle
       <Link href="/goals" className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
         ← All goals
       </Link>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="detail" />}>
         <GoalEditor params={params} />
       </Suspense>
     </div>

@@ -55,7 +55,8 @@ export async function saveGoal(_prev: GoalFormState, formData: FormData): Promis
     }
     return { error: goalErrorMessage(error.code), values };
   }
-  redirectFresh("/goals");
+  // The first goal, made during onboarding, moves on to its last step.
+  redirectFresh(readString(formData, "after") === "welcome" ? "/welcome/together" : "/goals");
 }
 
 export async function deleteGoal(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -7,6 +7,7 @@ import { getOptionalUser, requireProfile } from "@/lib/auth/session";
 import { MAX_GROUP_MEMBERS } from "@/lib/groups/constants";
 import { previewInviteLink } from "@/lib/groups/queries";
 import { joinWithLink } from "../../groups/actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Join a group · LockdIn" };
 
@@ -15,7 +16,7 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 export default function JoinPage({ params }: PageProps<"/join/[token]">): ReactElement {
   return (
     <div className="w-full max-w-md">
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="detail" />}>
         <JoinContent params={params} />
       </Suspense>
     </div>

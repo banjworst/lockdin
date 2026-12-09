@@ -53,8 +53,8 @@ test.describe("full-screen Locked In view", () => {
     await expect(screen).toBeVisible();
 
     // The nav stays usable above it; going to another page minimizes it.
-    await page.getByRole("link", { name: "Goals" }).filter({ visible: true }).click();
-    await expect(page).toHaveURL(/\/goals$/);
+    await page.getByRole("link", { name: "Activity" }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/activity$/);
     await expect(screen).toBeHidden();
     await openFullScreen(page).click();
     await expect(screen).toBeVisible();
@@ -78,6 +78,8 @@ test.describe("full-screen Locked In view", () => {
     const page = ana.page;
     await timer(page).getByRole("button", { name: "Start" }).click();
     await lockedInScreen(page).getByRole("button", { name: "Minimize" }).click();
+    // Start is shown at once; wait for the server's session before changing it.
+    await expect(timer(page).getByRole("button", { name: "End session" })).toBeVisible();
 
     // Minimized: the check-in is on top of the page.
     await backdateRunningSession(ana.email, 125);

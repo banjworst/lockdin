@@ -9,6 +9,7 @@ import { formatDuration, formatPercent, progressPercent } from "@/lib/goals/form
 import { joinNames, readRecapWeek, type RecapChange } from "@/lib/recap/recap";
 import { getWeeklyRecap, type WeeklyRecap } from "@/lib/recap/queries";
 import { formatWeekRange } from "@/lib/weeks/format";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Weekly recap · LockdIn" };
 
@@ -16,7 +17,7 @@ export default function RecapPage({ searchParams }: PageProps<"/recap">): ReactE
   return (
     <div className="fixed inset-0 z-50 flex flex-col gap-4 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-zinc-950">
       <div className="mx-auto flex w-full max-w-lg min-h-0 flex-1 flex-col gap-4">
-        <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+        <Suspense fallback={<PageSkeleton layout="detail" />}>
           <RecapContent searchParams={searchParams} />
         </Suspense>
       </div>

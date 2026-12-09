@@ -52,5 +52,6 @@ export async function createProfile(
 
   // Prefer an explicit ?next= (e.g. from an invite link), then one saved at sign-up.
   const savedPath = await takePostSignupPath();
-  redirect(safeNextPath(readString(formData, "next")) ?? savedPath ?? "/dashboard");
+  // Otherwise, onboarding goes on to a first goal and then groups and friends.
+  redirect(safeNextPath(readString(formData, "next")) ?? savedPath ?? "/welcome");
 }

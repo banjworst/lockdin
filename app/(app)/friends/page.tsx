@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PeopleTabs } from "@/components/layout/people-tabs";
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { AddFriendForm } from "@/components/friends/add-friend-form";
@@ -10,12 +11,15 @@ import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listMyConnections, type Connection } from "@/lib/friends/queries";
 import { listStatuses } from "@/lib/timer/queries";
 import { acceptFriendRequest, removeConnection } from "./actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = { title: "Friends · LockdIn" };
 
 export default function FriendsPage(): ReactElement {
   return (
     <>
+      <PeopleTabs current="friends" />
       <header>
         <h1 className="text-2xl font-semibold">Friends</h1>
         <p className="text-sm text-zinc-500">
@@ -23,7 +27,7 @@ export default function FriendsPage(): ReactElement {
         </p>
       </header>
       <AddFriendForm />
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="list" />}>
         <FriendsOverview />
       </Suspense>
     </>
@@ -72,7 +76,10 @@ async function FriendsOverview(): Promise<ReactElement> {
           Your friends
         </h2>
         {friends.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">No friends yet. Add someone by their username.</p>
+          <EmptyState
+            title="No friends yet"
+            body="Add someone by their username above. Once they accept, you'll see when each other is Locked In."
+          />
         ) : (
           <LiveStatusProvider initial={statuses}>
             <ConnectionList>

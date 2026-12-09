@@ -46,7 +46,8 @@ test.describe("session history", () => {
     await logTime(ana, "Diary", 30);
 
     // Ana's own history has both, under Today.
-    await ana.page.getByRole("link", { name: "History" }).click();
+    await ana.page.getByRole("link", { name: "You", exact: true }).click();
+    await ana.page.getByRole("link", { name: /^History/ }).click();
     await expect(ana.page).toHaveURL(/\/sessions$/);
     const today = ana.page.getByRole("region", { name: "Today" });
     await expect(today.getByRole("link", { name: /Diary/ })).toBeVisible();

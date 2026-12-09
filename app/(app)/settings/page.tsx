@@ -19,12 +19,13 @@ import { getNotificationSettings, listMutes } from "@/lib/notifications/queries"
 import { unmute } from "@/app/(app)/notifications/actions";
 import { InlineAction } from "@/components/ui/inline-action";
 import { unblockUser } from "@/app/(app)/safety/actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Settings · LockdIn" };
 
 export default function SettingsPage(): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="form" />}>
       <SettingsContent />
     </Suspense>
   );

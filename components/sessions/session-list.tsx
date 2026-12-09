@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { formatDuration } from "@/lib/goals/format";
 import { formatTime, groupByDay } from "@/lib/sessions/format";
 import type { SessionSummary } from "@/lib/sessions/queries";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** A session to list, with the person's name when the list mixes people (a group's history). */
 export interface ListedSession extends SessionSummary {
@@ -23,7 +24,7 @@ interface SessionListProps {
 /** Finished sessions grouped by day, newest first. Each opens its detail page. */
 export function SessionList({ sessions, timezone, nowMs, emptyMessage }: SessionListProps): ReactElement {
   if (sessions.length === 0) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{emptyMessage}</p>;
+    return <EmptyState body={emptyMessage} />;
   }
   return (
     <div className="flex flex-col gap-4">

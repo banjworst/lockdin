@@ -6,6 +6,8 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { requireProfile } from "@/lib/auth/session";
 import { listMyGoals } from "@/lib/goals/queries";
 import { sharingLabel } from "@/lib/goals/sharing";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = { title: "Goals · LockdIn" };
 
@@ -18,7 +20,7 @@ export default function GoalsPage(): ReactElement {
           New goal
         </Link>
       </header>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="list" />}>
         <GoalList />
       </Suspense>
     </>
@@ -31,9 +33,11 @@ async function GoalList(): Promise<ReactElement> {
 
   if (goals.length === 0) {
     return (
-      <p className="text-zinc-600 dark:text-zinc-400">
-        No goals yet. Add what you&apos;re working toward, like an exam, a race, or a project.
-      </p>
+      <EmptyState
+        title="No goals yet"
+        body="Add what you're working toward, like an exam, a race, or a project. Then press Start whenever you work on it."
+        action={{ href: "/goals/new", label: "New goal" }}
+      />
     );
   }
   return (

@@ -4,6 +4,7 @@ import { ActivityFeed } from "@/components/activity/activity-feed";
 import { getActivityFeed } from "@/lib/activity/queries";
 import { requireProfile } from "@/lib/auth/session";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Activity · LockdIn" };
 
@@ -14,7 +15,7 @@ export default function ActivityPage({ searchParams }: PageProps<"/activity">): 
         <h1 className="text-2xl font-semibold">Activity</h1>
         <p className="text-sm text-zinc-500">Sessions from you, your groups, and your friends.</p>
       </header>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="list" />}>
         <ActivityContent searchParams={searchParams} />
       </Suspense>
     </>

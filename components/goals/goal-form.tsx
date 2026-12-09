@@ -27,9 +27,11 @@ interface GoalFormProps {
     visibility: GoalVisibility;
     groupIds: string[];
   };
+  /** "welcome": made during onboarding, which continues after saving. */
+  after?: "welcome";
 }
 
-export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
+export function GoalForm({ groups, goal, after }: GoalFormProps): ReactElement {
   const [state, formAction, isPending] = useActionState(saveGoal, INITIAL_STATE);
   const values = state.values;
   // Groups stays selectable whenever the user has any group: a greyed-out radio is not
@@ -47,6 +49,7 @@ export function GoalForm({ groups, goal }: GoalFormProps): ReactElement {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {goal ? <input type="hidden" name="goalId" value={goal.id} /> : null}
+      {after ? <input type="hidden" name="after" value={after} /> : null}
       <FormAlert message={state.error} />
       <TextField
         name="title"

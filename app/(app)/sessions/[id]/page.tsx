@@ -15,12 +15,13 @@ import { EMPTY_REACTIONS } from "@/lib/reactions/constants";
 import { getReactions } from "@/lib/reactions/queries";
 import { getSessionDetail } from "@/lib/sessions/queries";
 import { isUuid } from "@/lib/validation/shared";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Session · LockdIn" };
 
 export default function SessionPage({ params }: PageProps<"/sessions/[id]">): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="detail" />}>
       <SessionContent params={params} />
     </Suspense>
   );

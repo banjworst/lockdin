@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
 import { NewPasswordForm } from "@/components/auth/password-reset-forms";
 import { requireUser } from "@/lib/auth/session";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Choose a new password · LockdIn" };
 
@@ -10,7 +11,7 @@ export default function ResetPasswordPage(): ReactElement {
   return (
     <>
       <h1 className="mb-6 text-xl font-semibold">Choose a new password</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="form" />}>
         <SignedInForm />
       </Suspense>
     </>

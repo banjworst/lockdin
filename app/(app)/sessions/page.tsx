@@ -4,12 +4,13 @@ import { OlderSessionsLink, SessionList } from "@/components/sessions/session-li
 import { requireProfile } from "@/lib/auth/session";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
 import { listUserSessions } from "@/lib/sessions/queries";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "History · LockdIn" };
 
 export default function HistoryPage({ searchParams }: PageProps<"/sessions">): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="list" />}>
       <HistoryContent searchParams={searchParams} />
     </Suspense>
   );

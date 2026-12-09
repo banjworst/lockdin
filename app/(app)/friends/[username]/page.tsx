@@ -18,12 +18,13 @@ import { readCursor, writeCursor } from "@/lib/sessions/format";
 import { listUserSessions } from "@/lib/sessions/queries";
 import { listStatuses } from "@/lib/timer/queries";
 import { removeConnection } from "../actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Friend · LockdIn" };
 
 export default function FriendPage({ params, searchParams }: PageProps<"/friends/[username]">): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="detail" />}>
       <FriendContent params={params} searchParams={searchParams} />
     </Suspense>
   );

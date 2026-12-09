@@ -17,12 +17,14 @@ import { getMyStreak, getMyWeeklyTargetHours } from "@/lib/progress/queries";
 import { recapWeekToOfferNow } from "@/lib/recap/recap";
 import { listPeopleWithVisibleStatus, listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = { title: "Dashboard · LockdIn" };
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="home" />}>
       <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
@@ -75,13 +77,11 @@ async function DashboardContent({
           </Link>
         </div>
         {goals.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">
-            Start by adding a goal, then share it with a{" "}
-            <Link href="/groups" className="font-medium text-zinc-900 underline dark:text-zinc-100">
-              group
-            </Link>
-            .
-          </p>
+          <EmptyState
+            title="Add your first goal"
+            body="Name what you're working toward, then press Start in the timer above whenever you work on it. Share it with a group to see each other's hours."
+            action={{ href: "/goals/new", label: "New goal" }}
+          />
         ) : (
           <ul className="flex flex-col gap-3">
             {goals.map((goal) => (

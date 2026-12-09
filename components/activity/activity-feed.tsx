@@ -6,6 +6,7 @@ import { feedTimeLabel } from "@/lib/activity/format";
 import type { FeedItem, FeedPage } from "@/lib/activity/queries";
 import { getAvatarUrls } from "@/lib/avatars/queries";
 import { formatDuration } from "@/lib/goals/format";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface ActivityFeedProps {
   page: FeedPage;
@@ -19,7 +20,7 @@ interface ActivityFeedProps {
 /** Finished sessions as a feed: who, what, when, any proof photo, and cheers (PRD 4.2, 4.9). */
 export async function ActivityFeed({ page, timezone, olderHref, emptyMessage }: ActivityFeedProps): Promise<ReactElement> {
   if (page.items.length === 0) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{emptyMessage}</p>;
+    return <EmptyState body={emptyMessage} />;
   }
   const avatars = await getAvatarUrls(page.items.map((item) => item.userId));
   return (

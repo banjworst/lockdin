@@ -62,7 +62,10 @@ export async function createUser(browser: Browser, label: string, displayName: s
   await page.getByLabel("Display name").fill(displayName);
   await expect(page.getByLabel("Timezone")).toBeEnabled();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  // Onboarding goes on to a first goal and groups (e2e/flows/onboarding.spec.ts covers
+  // those steps); tests start from Home.
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.goto("/dashboard");
 
   return { page, email, username, displayName };
 }

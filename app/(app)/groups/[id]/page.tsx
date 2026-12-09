@@ -23,6 +23,7 @@ import { timezoneLabel } from "@/lib/timezones";
 import { isUuid } from "@/lib/validation/shared";
 import { readWeeksAgo } from "@/lib/weeks/format";
 import { deleteGroup, dismissAdminNotice, leaveGroup } from "./actions";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Group · LockdIn" };
 
@@ -33,7 +34,7 @@ export default function GroupPage({ params, searchParams }: PageProps<"/groups/[
         ← All groups
       </Link>
       {/* The URL's id is only known per request, so this renders behind a boundary. */}
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton layout="detail" />}>
         <GroupContent params={params} searchParams={searchParams} />
       </Suspense>
     </>

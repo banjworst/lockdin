@@ -10,12 +10,13 @@ import { getGroupDetail } from "@/lib/groups/queries";
 import { readCursor, writeCursor } from "@/lib/sessions/format";
 import { listGroupSessions } from "@/lib/sessions/queries";
 import { isUuid } from "@/lib/validation/shared";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Group sessions · LockdIn" };
 
 export default function GroupSessionsPage({ params, searchParams }: PageProps<"/groups/[id]/sessions">): ReactElement {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton layout="list" />}>
       <GroupSessionsContent params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -10,6 +10,7 @@ import { ProofUploader } from "@/components/sessions/proof-uploader";
 import { buttonClass } from "@/components/ui/button-styles";
 import { formatDuration } from "@/lib/goals/format";
 import type { SessionCompleteSummary } from "@/lib/sessions/complete";
+import { PushPrompt } from "@/components/notifications/push-prompt";
 
 interface SessionCompleteSheetProps {
   summary: SessionCompleteSummary;
@@ -88,6 +89,9 @@ export function SessionCompleteSheet({ summary, onClose }: SessionCompleteSheetP
         <section aria-label="Proof photo" className="border-t border-zinc-200 pt-5 dark:border-zinc-800">
           <ProofUploader userId={summary.userId} sessionId={summary.sessionId} photoUrl={null} />
         </section>
+
+        {/* Asks once per browser, after a session rather than at sign-up. */}
+        <PushPrompt />
 
         <div className="flex items-center justify-between gap-3">
           <Link href={`/sessions/${summary.sessionId}`} onClick={onClose} className="text-sm text-zinc-600 underline dark:text-zinc-400">
