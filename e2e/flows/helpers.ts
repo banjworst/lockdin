@@ -175,6 +175,17 @@ export function lockedInScreen(page: Page): Locator {
 export async function endSession(page: Page): Promise<void> {
   await timer(page).getByRole("button", { name: "End session" }).click();
   await expect(timer(page).getByText("Off the Clock")).toBeVisible();
+  await closeSessionComplete(page);
+}
+
+/** The sheet that opens when you end a session yourself. */
+export function sessionCompleteSheet(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Session complete" });
+}
+
+export async function closeSessionComplete(page: Page): Promise<void> {
+  await sessionCompleteSheet(page).getByRole("button", { name: "Done" }).click();
+  await expect(sessionCompleteSheet(page)).toBeHidden();
 }
 
 /** Rate-limited actions and their window lengths (private.rate_limit_rule). */

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth/session";
 import { describeError } from "@/lib/errors";
 import { readUuid } from "@/lib/groups/action-helpers";
+import { getSessionCompleteSummary, type SessionCompleteSummary } from "@/lib/sessions/complete";
 import { createClient } from "@/lib/supabase/server";
 import { isKnownTimerError, timerErrorMessage } from "@/lib/timer/errors";
 import { getTimerState, type TimerState } from "@/lib/timer/queries";
@@ -16,6 +17,8 @@ export interface TimerActionState {
   notice?: string;
   /** Set when this action saw the open session finish, with the time it added to its goal. */
   ended?: { sessionId: string; goalId: string; addedSeconds: number };
+  /** When the user ended the session themselves: what the session-complete sheet shows. */
+  summary?: SessionCompleteSummary;
 }
 
 const INTENTS = ["start", "end", "resume", "sync", "rest", "unrest"] as const;
@@ -82,7 +85,7 @@ async function readEndedSession(
  * sync (apply the check-in pause), rest, or unrest. Returns the fresh timer state.
  */
 export async function timerAction(prev: TimerActionState, formData: FormData): Promise<TimerActionState> {
-  const { user } = await requireProfile();
+  const { user, profile } = await requireProfile();
   const intent = readIntent(formData);
   const result = intent ? await runIntent(intent, formData) : "invalid";
 
@@ -107,5 +110,20 @@ export async function timerAction(prev: TimerActionState, formData: FormData): P
       : undefined;
   const previous = prev.timer.session;
   const ended = previous && timer.session?.id !== previous.id ? await readEndedSession(previous.id, user.id) : undefined;
-  return { timer, notice, ended };
+  const summary = intent === "end" && ended ? await readSummary(ended, user.id, profile.timezone) : undefined;
+  return { timer, notice, ended, summary };
+}
+
+/** The session-complete sheet is extra: if building it fails, the session still ended fine. */
+async function readSummary(
+  ended: NonNullable<TimerActionState["ended"]>,
+  userId: string,
+  timezone: string,
+): Promise<SessionCompleteSummary | undefined> {
+  try {
+    return (await getSessionCompleteSummary(ended, userId, timezone)) ?? undefined;
+  } catch (error) {
+    console.error(`Building session summary failed: ${describeError(error)}`);
+    return undefined;
+  }
 }

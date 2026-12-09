@@ -36,7 +36,12 @@ export function ProjectedFinish(props: ProjectedFinishProps): ReactElement | nul
     deadline: props.deadline,
     timezone: props.timezone,
   });
-  const text = projectionText(projection, props.subject);
+  return <ProjectionLine projection={projection} subject={props.subject} />;
+}
+
+/** The projection as a sentence, with the deadline comparison colored. Nothing for "reached". */
+export function ProjectionLine({ projection, subject }: { projection: Projection; subject: ProjectionSubject }): ReactElement | null {
+  const text = projectionText(projection, subject);
   if (text === null) {
     return null;
   }

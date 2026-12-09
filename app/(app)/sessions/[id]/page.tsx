@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
+import { ProofUploader } from "@/components/sessions/proof-uploader";
 import { requireProfile } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/goals/format";
 import { buildTimeline, endReasonLabel, formatFullDate, formatTime, type TimelineSegment } from "@/lib/sessions/format";
+import { getProofUrl } from "@/lib/proofs/storage";
 import { getSessionDetail } from "@/lib/sessions/queries";
 import { isUuid } from "@/lib/validation/shared";
 
@@ -27,6 +29,7 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
   if (!session) {
     notFound();
   }
+  const photoUrl = await getProofUrl(session.photoPath);
   const timezone = profile.timezone;
   const timeline = buildTimeline(session.stretches);
   const pauses = timeline.filter((segment) => segment.kind === "paused").length;
@@ -66,6 +69,28 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
         </div>
       </dl>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{endReasonLabel(session.endReason)}.</p>
+
+      {session.isMine ? (
+        <section aria-labelledby="proof-heading" className="flex flex-col gap-3">
+          <h2 id="proof-heading" className="font-semibold">
+            Proof photo
+          </h2>
+          <ProofUploader userId={user.id} sessionId={session.id} photoUrl={photoUrl} />
+        </section>
+      ) : photoUrl ? (
+        <section aria-labelledby="proof-heading" className="flex flex-col gap-3">
+          <h2 id="proof-heading" className="font-semibold">
+            Proof photo
+          </h2>
+          {/* A plain img: signed links change every load, so the image optimizer's cache wouldn't help. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photoUrl}
+            alt={`Proof-of-work photo from ${session.displayName}`}
+            className="max-h-[32rem] w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800"
+          />
+        </section>
+      ) : null}
 
       {timeline.length > 0 ? (
         <section aria-labelledby="timeline-heading" className="flex flex-col gap-3">

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { validatePasswordChange } from "@/lib/validation/auth";
 import { validateProfileSettings } from "@/lib/validation/profile";
 import { validateWeeklyTarget } from "@/lib/validation/weekly-target";
+import { removeAllProofsOf } from "@/lib/proofs/storage";
 import { readString } from "@/lib/validation/shared";
 
 export interface AvatarActionResult {
@@ -226,6 +227,10 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
       console.error(`Removing photos for account deletion failed: ${describeError(removeError)}`);
       return { error: DELETE_FAILED };
     }
+  }
+
+  if (!(await removeAllProofsOf(user.id))) {
+    return { error: DELETE_FAILED };
   }
 
   // Deletes the auth user; everything else of theirs goes with it (see the migration).

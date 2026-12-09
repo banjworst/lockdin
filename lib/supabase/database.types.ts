@@ -283,14 +283,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "duration_seconds": number,"end_reason": string | null,"ended_at": string | null,"goal_id": string,"id": string,"paused_at": string | null,"running_since": string | null,"started_at": string,"user_id": string
+                    "duration_seconds": number,"end_reason": string | null,"ended_at": string | null,"goal_id": string,"id": string,"paused_at": string | null,"photo_path": string | null,"running_since": string | null,"started_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id": string,"id"?: string,"paused_at"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id": string
+                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id": string,"id"?: string,"paused_at"?: string | null,"photo_path"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id": string
                   }
                   Update: {
-                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id"?: string,"id"?: string,"paused_at"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id"?: string
+                    "duration_seconds"?: number,"end_reason"?: string | null,"ended_at"?: string | null,"goal_id"?: string,"id"?: string,"paused_at"?: string | null,"photo_path"?: string | null,"running_since"?: string | null,"started_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -445,6 +445,9 @@ isOneToOne: false
                            },
 "set_resting":
 { Args: { "p_is_resting": boolean }; Returns: undefined
+                           },
+"set_session_photo":
+{ Args: { "p_path"?: string,"p_session_id": string }; Returns: string
                            },
 "start_session":
 { Args: { "p_goal_id": string }; Returns: string

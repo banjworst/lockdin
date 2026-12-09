@@ -19,6 +19,7 @@ import { formatClock, viewTimer, type TimerView } from "@/lib/timer/clock";
 import type { LoggableGoal, TimerState } from "@/lib/timer/queries";
 import { useLiveProgress } from "./live-progress";
 import { LockedInScreen } from "./locked-in-screen";
+import { SessionCompleteSheet } from "./session-complete-sheet";
 import { StatusPill } from "./status-pill";
 import { StatusWash } from "./status-wash";
 import { StillLockedInDialog } from "./still-locked-in-dialog";
@@ -118,6 +119,13 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
     setIsExpanded(false);
   }
   const minimize = useCallback(() => setIsExpanded(false), []);
+
+  // The session-complete sheet, once per session you end yourself.
+  const summary = state.summary ?? null;
+  const [closedSummaryId, setClosedSummaryId] = useState<string | null>(null);
+  const summarySessionId = summary?.sessionId ?? null;
+  const closeSummary = useCallback(() => setClosedSummaryId(summarySessionId), [summarySessionId]);
+  const showsSummary = summary !== null && !session && summary.sessionId !== closedSummaryId;
   function onStartClick(): void {
     const goalId = goalSelectRef.current?.value;
     setStartingTitle(goals.find((goal) => goal.id === goalId)?.title ?? null);
@@ -245,6 +253,7 @@ export function TimerBar({ initial, goals, lastGoalId }: TimerBarProps): ReactEl
           <StillLockedInDialog elapsedLabel={formatClock(view.elapsedSeconds)} isPending={isPending} />
         ) : null}
       </form>
+      {showsSummary ? <SessionCompleteSheet summary={summary} onClose={closeSummary} /> : null}
     </section>
   );
 }

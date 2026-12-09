@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth/session";
 import { describeError } from "@/lib/errors";
 import { goalErrorMessage, isKnownGoalError } from "@/lib/goals/errors";
 import { INVALID_REQUEST, NOT_ALLOWED, readUuid } from "@/lib/groups/action-helpers";
+import { removeProofFiles } from "@/lib/proofs/storage";
 import { createClient } from "@/lib/supabase/server";
 import { validateGoal } from "@/lib/validation/goal";
 import { readString } from "@/lib/validation/shared";
@@ -58,13 +59,20 @@ export async function saveGoal(_prev: GoalFormState, formData: FormData): Promis
 }
 
 export async function deleteGoal(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireProfile();
+  const { user } = await requireProfile();
   const goalId = readUuid(formData, "goalId");
   if (!goalId) {
     return INVALID_REQUEST;
   }
 
   const supabase = await createClient();
+  // The goal's sessions go with it; Storage can't be cleared from SQL, so note their photos first.
+  const { data: photos } = await supabase
+    .from("sessions")
+    .select("photo_path")
+    .eq("goal_id", goalId)
+    .eq("user_id", user.id)
+    .not("photo_path", "is", null);
   const { data, error } = await supabase.from("goals").delete().eq("id", goalId).select("id");
   if (error) {
     console.error(`Deleting goal failed: ${describeError(error)}`);
@@ -73,5 +81,6 @@ export async function deleteGoal(_prev: FormState, formData: FormData): Promise<
   if (data.length === 0) {
     return NOT_ALLOWED;
   }
+  await removeProofFiles((photos ?? []).flatMap((row) => (row.photo_path ? [row.photo_path] : [])));
   redirectFresh("/goals");
 }

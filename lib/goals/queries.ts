@@ -224,3 +224,28 @@ export async function listVisibleGoalsOf(ownerId: string): Promise<Goal[]> {
   const logged = await loadLoggedSeconds(data.map((row) => row.id));
   return data.map((row) => toGoal(row, logged));
 }
+
+export interface GoalWithPace extends Goal {
+  pace: GoalPace;
+  /** Set for a group's common goal. */
+  groupName: string | null;
+}
+
+/** Any goal the user can see, with its pace: for the summary shown when a session ends. */
+export async function getGoalWithPace(goalId: string): Promise<GoalWithPace | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("goals")
+    .select(`${GOAL_COLUMNS}, groups!goals_group_id_fkey(name)`)
+    .eq("id", goalId)
+    .maybeSingle();
+  if (error) {
+    fail("Failed to load goal", error);
+  }
+  if (!data) {
+    return null;
+  }
+  const [logged, pace] = await Promise.all([loadLoggedSeconds([data.id]), loadPace([data])]);
+  const goalPace = pace.get(data.id);
+  return goalPace ? { ...toGoal(data, logged), pace: goalPace, groupName: data.groups?.name ?? null } : null;
+}

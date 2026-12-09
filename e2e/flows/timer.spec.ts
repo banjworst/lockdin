@@ -5,7 +5,9 @@ import {
   createUser,
   endSession,
   inviteAndAccept,
+  closeSessionComplete,
   requireLocalSupabase,
+  sessionCompleteSheet,
   startSession,
   timer,
   type TestUser,
@@ -49,9 +51,14 @@ test.describe("timer", () => {
     await ana.page.goto("/goals");
     await expect(ana.page.getByText("1h 30m of 10h · 15%").filter({ visible: true })).toBeVisible();
 
-    // Ending it fills in the segment the session added.
-    await endSession(ana.page);
-    await expect(ana.page.getByTestId("progress-added").filter({ visible: true })).toBeVisible();
+    // Ending it opens the session-complete sheet, which fills in the segment the session added.
+    await timer(ana.page).getByRole("button", { name: "End session" }).click();
+    const sheet = sessionCompleteSheet(ana.page);
+    await expect(sheet.getByText("+1h 30m")).toBeVisible();
+    await expect(sheet.getByText("on Security+")).toBeVisible();
+    await expect(sheet.getByTestId("progress-added")).toBeVisible();
+    await expect(sheet.getByTestId("streak")).toContainText("1-day streak");
+    await closeSessionComplete(ana.page);
     await expect(timer(ana.page).getByRole("button", { name: "Start" })).toBeVisible();
     await ana.page.goto("/goals");
     await expect(ana.page.getByText("1h 30m of 10h · 15%", { exact: true }).filter({ visible: true })).toBeVisible();
@@ -80,6 +87,7 @@ test.describe("timer", () => {
     await ana.page.reload();
     await dialog.getByRole("button", { name: "No, end session" }).click();
     await expect(dialog).toBeHidden();
+    await closeSessionComplete(ana.page);
     await expect(timer(ana.page).getByRole("button", { name: "Start" })).toBeVisible();
 
     await ana.page.goto("/goals");

@@ -164,3 +164,15 @@ Calls made while building (confirm or change):
     because group mates can read profiles. It's set in Settings; Home shows a ring.
 28. **The "your streak ends at midnight" reminder** needs a scheduled job (pg_cron) to
     send pushes at a set local time. It's deferred to step 6 (notifications).
+29. **Who sees a proof photo:** the owner, and members of the group(s) the session counted
+    toward: groups its goal is shared to (individual mode), or the group whose common goal
+    it is, while both people are in that group. Friends who can see a Friends goal's
+    sessions don't see its photos (PRD 5: "visible only to the group the session was
+    logged to"). A photo can be added from the session-complete sheet or later from the
+    session page, and replaced or removed by the owner. One photo per session.
+30. **Photo files when things are deleted:** deleting your goal or your account removes
+    your proof files. Removing a group's common goal (an admin) deletes its sessions, but
+    members' photo files stay behind, unreachable, because an admin can't delete files in
+    other people's folders. A periodic cleanup (service role) can clear them later.
+31. **The session-complete sheet** opens only when you end a session yourself (End
+    session, or "No, end session" at the check-in), not when a pause expires overnight.

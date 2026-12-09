@@ -37,6 +37,8 @@ export interface SessionPage<T> {
 }
 
 export interface SessionDetail extends SessionSummary {
+  /** Proof photo path in the proofs bucket, or null. Whether the viewer may see it is up to storage. */
+  photoPath: string | null;
   userId: string;
   displayName: string;
   username: string;
@@ -151,6 +153,7 @@ export async function listGroupSessions(
 
 interface DetailRow extends SessionRow {
   user_id: string;
+  photo_path: string | null;
   profiles: { display_name: string; username: string } | null;
   session_stretches: { started_at: string; ended_at: string }[];
 }
@@ -164,7 +167,7 @@ export async function getSessionDetail(sessionId: string, viewerId: string): Pro
   const { data, error } = await supabase
     .from("sessions")
     .select(
-      `${SESSION_COLUMNS}, user_id, profiles(display_name, username), session_stretches(started_at, ended_at)`,
+      `${SESSION_COLUMNS}, user_id, photo_path, profiles(display_name, username), session_stretches(started_at, ended_at)`,
     )
     .eq("id", sessionId)
     .not("ended_at", "is", null)
@@ -178,6 +181,7 @@ export async function getSessionDetail(sessionId: string, viewerId: string): Pro
   }
   return {
     ...toSummary(data),
+    photoPath: data.photo_path,
     userId: data.user_id,
     // A session you can see always has a profile you can see; the fallback is only for types.
     displayName: data.profiles?.display_name ?? "Someone",
