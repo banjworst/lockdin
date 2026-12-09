@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { GoalForm } from "@/components/goals/goal-form";
 import { ProgressBar } from "@/components/goals/progress-bar";
+import { ProjectedFinish } from "@/components/goals/projected-finish";
 import { InlineAction } from "@/components/ui/inline-action";
 import { requireProfile } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/goals/format";
@@ -29,7 +30,7 @@ export default function GoalPage({ params }: PageProps<"/goals/[id]">): ReactEle
 
 async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Promise<ReactElement> {
   const { id } = await params;
-  const { user } = await requireProfile();
+  const { user, profile } = await requireProfile();
   // Only the owner edits a goal; anyone else gets the same 404 as a missing goal.
   const [goal, groups] = await Promise.all([
     isUuid(id) ? getMyGoal(id, user.id) : Promise.resolve(null),
@@ -44,6 +45,17 @@ async function GoalEditor({ params }: { params: Promise<{ id: string }> }): Prom
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold">{goal.title}</h1>
         <ProgressBar goalId={goal.id} loggedSeconds={goal.loggedSeconds} targetHours={goal.targetHours} />
+        {goal.pace ? (
+          <ProjectedFinish
+            goalId={goal.id}
+            loggedSeconds={goal.loggedSeconds}
+            targetHours={goal.targetHours}
+            deadline={goal.deadline}
+            pace={goal.pace}
+            timezone={profile.timezone}
+            subject="you"
+          />
+        ) : null}
       </header>
       <GoalForm
         groups={groups.map((group) => ({ id: group.id, name: group.name, goalMode: group.goalMode }))}

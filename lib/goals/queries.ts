@@ -1,4 +1,5 @@
 import { describeError } from "@/lib/errors";
+import { PACE_WINDOW_DAYS, paceWindowDays, recentSeconds, type Stretch } from "@/lib/progress/projection";
 import { createClient } from "@/lib/supabase/server";
 import { parseVisibility, type GoalVisibility } from "./constants";
 
@@ -13,6 +14,16 @@ export interface Goal {
   deadline: string | null;
   visibility: GoalVisibility;
   loggedSeconds: number;
+  /** Recent pace, for the projected finish date. Loaded only where a projection is shown. */
+  pace?: GoalPace;
+}
+
+export interface GoalPace {
+  /** Finished-session time inside the pace window, as of asOfMs. */
+  recentSeconds: number;
+  goalCreatedAtMs: number;
+  /** When this was read. */
+  asOfMs: number;
 }
 
 export interface MyGoal extends Goal {
@@ -39,6 +50,7 @@ interface GoalRow {
   target_hours: number | null;
   deadline: string | null;
   visibility: string;
+  created_at: string;
 }
 
 type LoggedSeconds = ReadonlyMap<string, number>;
@@ -69,7 +81,47 @@ async function loadLoggedSeconds(goalIds: string[]): Promise<LoggedSeconds> {
   );
 }
 
-const GOAL_COLUMNS = "id, title, target_hours, deadline, visibility";
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Each goal's recent pace: time from finished sessions in the last few weeks (PRD 4.8).
+ * A running session is added on the page, live.
+ */
+async function loadPace(rows: readonly GoalRow[]): Promise<ReadonlyMap<string, GoalPace>> {
+  if (rows.length === 0) {
+    return new Map();
+  }
+  const supabase = await createClient();
+  // After createClient (which reads cookies), so the page is already dynamic here.
+  const asOfMs = Date.now();
+  const { data, error } = await supabase
+    .from("session_stretches")
+    .select("goal_id, started_at, ended_at, sessions!inner(ended_at)")
+    .in(
+      "goal_id",
+      rows.map((row) => row.id),
+    )
+    .gte("ended_at", new Date(asOfMs - PACE_WINDOW_DAYS * MS_PER_DAY).toISOString())
+    .not("sessions.ended_at", "is", null);
+  if (error) {
+    fail("Failed to load goal pace", error);
+  }
+  const stretchesByGoal = new Map<string, Stretch[]>();
+  for (const row of data) {
+    const stretch = { startedAtMs: Date.parse(row.started_at), endedAtMs: Date.parse(row.ended_at) };
+    stretchesByGoal.set(row.goal_id, [...(stretchesByGoal.get(row.goal_id) ?? []), stretch]);
+  }
+  return new Map(
+    rows.map((row) => {
+      const goalCreatedAtMs = Date.parse(row.created_at);
+      const windowDays = paceWindowDays(goalCreatedAtMs, asOfMs);
+      const recent = recentSeconds(stretchesByGoal.get(row.id) ?? [], windowDays, asOfMs);
+      return [row.id, { recentSeconds: recent, goalCreatedAtMs, asOfMs }] as const;
+    }),
+  );
+}
+
+const GOAL_COLUMNS = "id, title, target_hours, deadline, visibility, created_at";
 
 /** The user's own goals with the groups each is shared to, newest first. */
 export async function listMyGoals(userId: string): Promise<MyGoal[]> {
@@ -82,9 +134,10 @@ export async function listMyGoals(userId: string): Promise<MyGoal[]> {
   if (error) {
     fail("Failed to list goals", error);
   }
-  const logged = await loadLoggedSeconds(data.map((row) => row.id));
+  const [logged, pace] = await Promise.all([loadLoggedSeconds(data.map((row) => row.id)), loadPace(data)]);
   return data.map((row) => ({
     ...toGoal(row, logged),
+    pace: pace.get(row.id),
     sharedGroups: row.goal_groups.map((link) => ({ id: link.groups.id, name: link.groups.name })),
   }));
 }
@@ -104,9 +157,10 @@ export async function getMyGoal(goalId: string, userId: string): Promise<MyGoal 
   if (!data) {
     return null;
   }
-  const logged = await loadLoggedSeconds([data.id]);
+  const [logged, pace] = await Promise.all([loadLoggedSeconds([data.id]), loadPace([data])]);
   return {
     ...toGoal(data, logged),
+    pace: pace.get(data.id),
     sharedGroups: data.goal_groups.map((link) => ({ id: link.groups.id, name: link.groups.name })),
   };
 }
@@ -149,7 +203,8 @@ export async function getGroupCommonGoal(groupId: string): Promise<Goal | null> 
   if (!data) {
     return null;
   }
-  return toGoal(data, await loadLoggedSeconds([data.id]));
+  const [logged, pace] = await Promise.all([loadLoggedSeconds([data.id]), loadPace([data])]);
+  return { ...toGoal(data, logged), pace: pace.get(data.id) };
 }
 
 /**

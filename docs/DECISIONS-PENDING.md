@@ -124,3 +124,35 @@ along the way:
     The e2e flows `history.spec.ts` and `leaderboard.spec.ts` do the same (a backdated
     60-minute session lands yesterday and last week just after midnight). The code is
     fine; the tests should pin their own clock (e.g. midweek timestamps).
+
+## Phase 2: Engagement (started 2026-12-08)
+
+Build order, one branch per step:
+
+1. Projected finish date
+2. Streaks and a weekly target ring
+3. Session-complete sheet and proof-of-work photos
+4. Cheers and reactions, with report and block (Apple guideline 1.2 for user content)
+5. Group activity feed
+6. Friend-went-live notifications
+7. Weekly recap
+8. App-ready UX pass: navigation (Home, Groups, Lock In, Activity, You), skeleton loading,
+   empty states, onboarding, push permission pre-prompt
+
+Decided with the owner (2026-12-08):
+
+| # | Decision |
+|---|---|
+| P1 | Resting pauses a streak: Resting days neither break nor extend it. |
+| P2 | A streak day is any day (user's timezone) with time from a finished session. |
+| P3 | Weekly hour target is one per person, across all goals, shown as a ring on Home. |
+| P4 | Weekly recap is in-app only; no saving or sharing it as an image for now. |
+
+Calls made while building (confirm or change):
+
+25. **Projected finish pace** averages the last 28 days of time on the goal, or the goal's
+    whole life if younger, but never fewer than 7 days, so one long session doesn't pull the
+    date in by weeks. Needs 30 minutes of recent time first ("Log a bit more time…"). Over 5
+    years out reads "more than 5 years away". A running session counts as it goes. Shown on
+    your own goals (Home, Goals, the goal page) and on a group's common goal ("If the group
+    keeps going…"), not on other people's goals. Dates are on the viewer's own calendar.

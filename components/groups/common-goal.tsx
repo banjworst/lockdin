@@ -9,10 +9,12 @@ import { CommonGoalForm } from "./common-goal-form";
 interface CommonGoalProps {
   groupId: string;
   isAdmin: boolean;
+  /** The viewer's timezone, for the projected finish date. */
+  timezone: string;
 }
 
 /** Common mode: the one goal the whole group works toward. Admins set and edit it. */
-export async function CommonGoal({ groupId, isAdmin }: CommonGoalProps): Promise<ReactElement> {
+export async function CommonGoal({ groupId, isAdmin, timezone }: CommonGoalProps): Promise<ReactElement> {
   const goal = await getGroupCommonGoal(groupId);
 
   return (
@@ -25,7 +27,7 @@ export async function CommonGoal({ groupId, isAdmin }: CommonGoalProps): Promise
       </div>
       {goal ? (
         <ul>
-          <GoalCard goal={goal} />
+          <GoalCard goal={goal} projection={{ timezone, subject: "group" }} />
         </ul>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">

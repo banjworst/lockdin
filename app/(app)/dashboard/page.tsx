@@ -68,7 +68,12 @@ async function DashboardContent(): Promise<ReactElement> {
         ) : (
           <ul className="flex flex-col gap-3">
             {goals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} href={`/goals/${goal.id}`} />
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                href={`/goals/${goal.id}`}
+                projection={{ timezone: profile.timezone, subject: "you" }}
+              />
             ))}
           </ul>
         )}

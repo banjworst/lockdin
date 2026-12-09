@@ -47,4 +47,4 @@ The full product spec is in /docs/PRD.md. Read it before building any feature. I
 
 ## Current phase
 
-Phase 1 (MVP): accounts, groups, goals, timer with live status, weekly totals, leaderboard, privacy rules. See section 12.3 of the PRD for the build order. Do not build Phase 2 or 3 features yet.
+Phase 2 (Engagement), started 2026-12-08: proof-of-work photos, projected finish date, weekly recap, streaks and weekly targets, friend-went-live notifications, cheers and reactions (PRD section 8), plus an app-ready UX pass. Phase 1 is complete. Phase 2 build order and decisions are in docs/DECISIONS-PENDING.md. Do not build Phase 3 features (native apps, strict mode, focus score) yet.

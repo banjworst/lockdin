@@ -106,7 +106,7 @@ async function GroupContent({
       </LiveStatusProvider>
 
       {group.goalMode === "common" ? (
-        <CommonGoal groupId={group.id} isAdmin={isAdmin} />
+        <CommonGoal groupId={group.id} isAdmin={isAdmin} timezone={profile.timezone} />
       ) : (
         <MemberGoals groupId={group.id} members={group.members} currentUserId={user.id} />
       )}

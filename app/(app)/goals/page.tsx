@@ -26,7 +26,7 @@ export default function GoalsPage(): ReactElement {
 }
 
 async function GoalList(): Promise<ReactElement> {
-  const { user } = await requireProfile();
+  const { user, profile } = await requireProfile();
   const goals = await listMyGoals(user.id);
 
   if (goals.length === 0) {
@@ -39,7 +39,13 @@ async function GoalList(): Promise<ReactElement> {
   return (
     <ul className="flex flex-col gap-3">
       {goals.map((goal) => (
-        <GoalCard key={goal.id} goal={goal} href={`/goals/${goal.id}`} subtitle={sharingLabel(goal)} />
+        <GoalCard
+          key={goal.id}
+          goal={goal}
+          href={`/goals/${goal.id}`}
+          subtitle={sharingLabel(goal)}
+          projection={{ timezone: profile.timezone, subject: "you" }}
+        />
       ))}
     </ul>
   );

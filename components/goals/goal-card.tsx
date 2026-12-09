@@ -4,6 +4,7 @@ import { GOAL_VISIBILITY_LABELS } from "@/lib/goals/constants";
 import { formatDeadline } from "@/lib/goals/format";
 import type { Goal } from "@/lib/goals/queries";
 import { ProgressBar } from "./progress-bar";
+import { ProjectedFinish, type ProjectionSubject } from "./projected-finish";
 
 interface GoalCardProps {
   goal: Goal;
@@ -11,9 +12,11 @@ interface GoalCardProps {
   href?: string;
   /** Extra line, e.g. who owns it or where it is shared. */
   subtitle?: string;
+  /** Show the projected finish date (needs goal.pace), on the viewer's calendar. */
+  projection?: { timezone: string; subject: ProjectionSubject };
 }
 
-export function GoalCard({ goal, href, subtitle }: GoalCardProps): ReactElement {
+export function GoalCard({ goal, href, subtitle, projection }: GoalCardProps): ReactElement {
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -31,6 +34,17 @@ export function GoalCard({ goal, href, subtitle }: GoalCardProps): ReactElement 
         </div>
       </div>
       <ProgressBar goalId={goal.id} loggedSeconds={goal.loggedSeconds} targetHours={goal.targetHours} />
+      {projection && goal.pace ? (
+        <ProjectedFinish
+          goalId={goal.id}
+          loggedSeconds={goal.loggedSeconds}
+          targetHours={goal.targetHours}
+          deadline={goal.deadline}
+          pace={goal.pace}
+          timezone={projection.timezone}
+          subject={projection.subject}
+        />
+      ) : null}
     </>
   );
   const className = "flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800";
