@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
+import { ReportBlockMenu } from "@/components/reactions/report-block-menu";
 import { OlderSessionsLink, SessionList } from "@/components/sessions/session-list";
 import { LiveStatusPill, LiveStatusProvider } from "@/components/timer/live-status";
 import { Avatar, AvatarProvider } from "@/components/ui/avatar";
@@ -106,6 +107,8 @@ async function FriendContent({
           />
           <OlderSessionsLink href={page.next ? `${basePath}?before=${encodeURIComponent(writeCursor(page.next))}` : null} />
         </section>
+
+        <ReportBlockMenu userId={friend.userId} displayName={friend.displayName} />
       </LiveStatusProvider>
     </AvatarProvider>
   );

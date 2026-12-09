@@ -6,6 +6,8 @@ const FRIEND_ERROR_MESSAGES: Record<string, string> = {
   LDSLF: "That's your own username.",
   LDCON: "You're already friends.",
   LDDUP: "You already sent them a request.",
+  // Either of you blocked the other (supabase/migrations/*_reactions_reports_blocks.sql).
+  LDBLK: "You can't send a request to that username.",
   [RATE_LIMITED]: RATE_LIMITED_MESSAGE,
 };
 

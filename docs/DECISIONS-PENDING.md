@@ -176,3 +176,17 @@ Calls made while building (confirm or change):
     other people's folders. A periodic cleanup (service role) can clear them later.
 31. **The session-complete sheet** opens only when you end a session yourself (End
     session, or "No, end session" at the check-in), not when a pause expires overnight.
+32. **Reactions** are a fixed set (👏 🔥 💪 🎯) on finished sessions only, one of each per
+    person, toggled on and off. You can't react to your own sessions; your session page
+    lists who cheered. A running session can't be cheered, so nothing interrupts a
+    lock-in. Shown on the session page now; the activity feed (step 5) will show them too.
+33. **Blocking is one-way and silent.** It hides their photos and cheers from you, stops
+    their cheers, friend requests and group invites to you (and yours to them), and removes
+    any friend connection or pending request and invite between you. Shared groups carry
+    on: you still see each other on leaderboards and live status. Unblock in Settings.
+34. **Reports** go to the `reports` table, reviewed in the Supabase dashboard (open ones:
+    `resolved_at is null`). Apple expects reports to be acted on within 24 hours; before
+    launch, decide who reviews them and how you're alerted (e.g. a daily email).
+35. **Deploy order:** the reactions migration makes `sessions → profiles` ambiguous for
+    PostgREST (through `reports`), so the session page's query now names its foreign key.
+    Ship this migration and code together.

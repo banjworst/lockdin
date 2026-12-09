@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
+import { ReactionBar } from "@/components/reactions/reaction-bar";
+import { ReportBlockMenu } from "@/components/reactions/report-block-menu";
 import { ProofUploader } from "@/components/sessions/proof-uploader";
 import { requireProfile } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/goals/format";
 import { buildTimeline, endReasonLabel, formatFullDate, formatTime, type TimelineSegment } from "@/lib/sessions/format";
 import { getProofUrl } from "@/lib/proofs/storage";
+import { EMPTY_REACTIONS } from "@/lib/reactions/constants";
+import { getReactions } from "@/lib/reactions/queries";
 import { getSessionDetail } from "@/lib/sessions/queries";
 import { isUuid } from "@/lib/validation/shared";
 
@@ -29,7 +33,10 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
   if (!session) {
     notFound();
   }
-  const photoUrl = await getProofUrl(session.photoPath);
+  const [photoUrl, reactions] = await Promise.all([
+    getProofUrl(session.photoPath),
+    getReactions([session.id], user.id),
+  ]);
   const timezone = profile.timezone;
   const timeline = buildTimeline(session.stretches);
   const pauses = timeline.filter((segment) => segment.kind === "paused").length;
@@ -70,6 +77,8 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
       </dl>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{endReasonLabel(session.endReason)}.</p>
 
+      <ReactionBar sessionId={session.id} summary={reactions.get(session.id) ?? EMPTY_REACTIONS} canReact={!session.isMine} />
+
       {session.isMine ? (
         <section aria-labelledby="proof-heading" className="flex flex-col gap-3">
           <h2 id="proof-heading" className="font-semibold">
@@ -104,6 +113,10 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
           </ol>
         </section>
       ) : null}
+
+      {session.isMine ? null : (
+        <ReportBlockMenu userId={session.userId} displayName={session.displayName} sessionId={session.id} />
+      )}
     </>
   );
 }

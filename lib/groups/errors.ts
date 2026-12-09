@@ -14,6 +14,8 @@ const GROUP_ERROR_MESSAGES: Record<string, string> = {
   LDTOK: "This invite link is invalid or was turned off. Ask for a new one.",
   LDNIV: "That invite is no longer available.",
   LDEXP: "This invite link has expired. Ask the group admin for a new one.",
+  // Either of you blocked the other (supabase/migrations/*_reactions_reports_blocks.sql).
+  LDBLK: "You can't invite that username.",
   [RATE_LIMITED]: RATE_LIMITED_MESSAGE,
 };
 

@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "connections": {
+            "blocks": {
+                  Row: {
+                    "blocked_id": string,"blocker_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_id": string,"blocker_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_blocked_id_fkey"
+      columns: ["blocked_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"connections": {
                   Row: {
                     "addressee_id": string,"created_at": string,"id": string,"requester_id": string,"responded_at": string | null,"status": string
                   }
@@ -229,6 +255,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reactions": {
+                  Row: {
+                    "created_at": string,"kind": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reactions_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reactions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reports": {
+                  Row: {
+                    "created_at": string,"details": string | null,"id": string,"reason": string,"reported_user_id": string | null,"reporter_id": string | null,"resolved_at": string | null,"session_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details"?: string | null,"id"?: string,"reason": string,"reported_user_id"?: string | null,"reporter_id"?: string | null,"resolved_at"?: string | null,"session_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string | null,"id"?: string,"reason"?: string,"reported_user_id"?: string | null,"reporter_id"?: string | null,"resolved_at"?: string | null,"session_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_reported_user_id_fkey"
+      columns: ["reported_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"resting_periods": {
                   Row: {
                     "ended_at": string | null,"id": string,"started_at": string,"user_id": string
@@ -370,6 +454,9 @@ isOneToOne: false
             "accept_group_invite":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"block_user":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "delete_own_account":
 { Args: { "p_username": string }; Returns: undefined
                            },
@@ -425,6 +512,9 @@ isOneToOne: false
               "group_id": string,"group_name": string,"is_expired": boolean,"is_member": boolean,"member_count": number
             }[]
                            },
+"report_user":
+{ Args: { "p_details"?: string,"p_reason": string,"p_session_id"?: string,"p_user_id": string }; Returns: undefined
+                           },
 "reset_group_invite_link":
 { Args: { "p_group_id": string }; Returns: string
                            },
@@ -454,6 +544,9 @@ isOneToOne: false
                            },
 "sync_my_timer":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"toggle_reaction":
+{ Args: { "p_kind": string,"p_session_id": string }; Returns: boolean
                            }
           }
           Enums: {

@@ -13,6 +13,9 @@ import { AvatarProvider } from "@/components/ui/avatar";
 import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
 import { getMyWeeklyTargetHours } from "@/lib/progress/queries";
+import { listMyBlocks } from "@/lib/safety/queries";
+import { InlineAction } from "@/components/ui/inline-action";
+import { unblockUser } from "@/app/(app)/safety/actions";
 
 export const metadata: Metadata = { title: "Settings · LockdIn" };
 
@@ -26,7 +29,11 @@ export default function SettingsPage(): ReactElement {
 
 async function SettingsContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile("/settings");
-  const [avatars, weeklyTargetHours] = await Promise.all([getAvatarUrls([user.id]), getMyWeeklyTargetHours(user.id)]);
+  const [avatars, weeklyTargetHours, blocks] = await Promise.all([
+    getAvatarUrls([user.id]),
+    getMyWeeklyTargetHours(user.id),
+    listMyBlocks(user.id),
+  ]);
 
   return (
     <>
@@ -78,6 +85,29 @@ async function SettingsContent(): Promise<ReactElement> {
           Notifications
         </h2>
         <PushToggle />
+      </section>
+
+      <section aria-labelledby="blocked-heading" className="flex flex-col gap-3">
+        <h2 id="blocked-heading" className="font-semibold">
+          Blocked people
+        </h2>
+        {blocks.length === 0 ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You haven&apos;t blocked anyone. You can report or block someone from their sessions or profile.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {blocks.map((person) => (
+              <li key={person.userId} className="flex items-center justify-between gap-3 p-3">
+                <span className="min-w-0 truncate">
+                  {person.displayName ?? "Someone you no longer share a group with"}
+                  {person.username ? <span className="text-zinc-500"> @{person.username}</span> : null}
+                </span>
+                <InlineAction action={unblockUser} fields={{ userId: person.userId }} label="Unblock" pendingLabel="Unblocking…" />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="danger-heading" className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">

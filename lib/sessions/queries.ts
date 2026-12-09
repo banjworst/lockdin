@@ -167,7 +167,7 @@ export async function getSessionDetail(sessionId: string, viewerId: string): Pro
   const { data, error } = await supabase
     .from("sessions")
     .select(
-      `${SESSION_COLUMNS}, user_id, photo_path, profiles(display_name, username), session_stretches(started_at, ended_at)`,
+      `${SESSION_COLUMNS}, user_id, photo_path, profiles!sessions_user_id_fkey(display_name, username), session_stretches(started_at, ended_at)`,
     )
     .eq("id", sessionId)
     .not("ended_at", "is", null)
