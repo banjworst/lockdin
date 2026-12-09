@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
+import { MuteToggle } from "@/components/notifications/mute-toggle";
 import { ReactionBar } from "@/components/reactions/reaction-bar";
 import { ReportBlockMenu } from "@/components/reactions/report-block-menu";
 import { ProofUploader } from "@/components/sessions/proof-uploader";
 import { requireProfile } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/goals/format";
 import { buildTimeline, endReasonLabel, formatFullDate, formatTime, type TimelineSegment } from "@/lib/sessions/format";
+import { isMuted } from "@/lib/notifications/queries";
 import { getProofUrl } from "@/lib/proofs/storage";
 import { EMPTY_REACTIONS } from "@/lib/reactions/constants";
 import { getReactions } from "@/lib/reactions/queries";
@@ -33,9 +35,10 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
   if (!session) {
     notFound();
   }
-  const [photoUrl, reactions] = await Promise.all([
+  const [photoUrl, reactions, muted] = await Promise.all([
     getProofUrl(session.photoPath),
     getReactions([session.id], user.id),
+    session.isMine ? Promise.resolve(false) : isMuted(user.id, session.userId),
   ]);
   const timezone = profile.timezone;
   const timeline = buildTimeline(session.stretches);
@@ -115,7 +118,10 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }): 
       ) : null}
 
       {session.isMine ? null : (
-        <ReportBlockMenu userId={session.userId} displayName={session.displayName} sessionId={session.id} />
+        <>
+          <MuteToggle userId={session.userId} displayName={session.displayName} isMuted={muted} />
+          <ReportBlockMenu userId={session.userId} displayName={session.displayName} sessionId={session.id} />
+        </>
       )}
     </>
   );

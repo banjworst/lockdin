@@ -213,6 +213,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_mutes": {
+                  Row: {
+                    "created_at": string,"muted_user_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"muted_user_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"muted_user_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_mutes_muted_user_id_fkey"
+      columns: ["muted_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_mutes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_settings": {
+                  Row: {
+                    "cheers": boolean,"friend_live": boolean,"quiet_end": number,"quiet_start": number,"streak_reminder": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cheers"?: boolean,"friend_live"?: boolean,"quiet_end"?: number,"quiet_start"?: number,"streak_reminder"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "cheers"?: boolean,"friend_live"?: boolean,"quiet_end"?: number,"quiet_start"?: number,"streak_reminder"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"timezone": string,"updated_at": string,"username": string
@@ -492,6 +538,11 @@ isOneToOne: false
 "join_group_with_link":
 { Args: { "p_token": string }; Returns: string
                            },
+"my_common_goals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "goal_id": string,"group_name": string,"title": string
+            }[]
+                           },
 "my_connections":
 { Args: Record<PropertyKey, never>; Returns: {
               "connection_id": string,"created_at": string,"direction": string,"display_name": string,"status": string,"user_id": string,"username": string
@@ -500,6 +551,11 @@ isOneToOne: false
 "my_group_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"group_id": string,"group_name": string,"invite_id": string,"inviter_display_name": string,"member_count": number
+            }[]
+                           },
+"my_status_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"user_id": string,"username": string
             }[]
                            },
 "my_streak_days":

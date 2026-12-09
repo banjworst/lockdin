@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 /**
  * Call at the top of every flows spec. Skips the file unless it was started through
@@ -29,9 +29,25 @@ function uniqueUsername(label: string): string {
   return `${label.slice(0, 5)}_${suffix}`.slice(0, 20).toLowerCase();
 }
 
+/**
+ * Contexts opened by createUser, by the test that opened them. Tests share a worker's
+ * browser and never close their contexts, so without this every earlier test's pages
+ * would keep running (live timers, realtime) and slow the rest of the run.
+ */
+const openContexts: { testId: string; context: BrowserContext }[] = [];
+
+async function closeContextsFromEarlierTests(): Promise<void> {
+  const current = test.info().testId;
+  const stale = openContexts.filter((entry) => entry.testId !== current);
+  await Promise.all(stale.map((entry) => entry.context.close().catch(() => {})));
+  openContexts.splice(0, openContexts.length, ...openContexts.filter((entry) => entry.testId === current));
+}
+
 /** Signs up a fresh user in their own browser context and completes onboarding. */
 export async function createUser(browser: Browser, label: string, displayName: string): Promise<TestUser> {
+  await closeContextsFromEarlierTests();
   const context = await browser.newContext();
+  openContexts.push({ testId: test.info().testId, context });
   const page = await context.newPage();
   const username = uniqueUsername(label);
   const email = `${username}@test.dev`;

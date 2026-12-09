@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
 import { StreakBadge } from "@/components/goals/streak-badge";
+import { JoinBanner } from "@/components/notifications/join-banner";
 import { WeeklyTotals } from "@/components/goals/weekly-totals";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { LockedInNow } from "@/components/timer/locked-in-now";
@@ -17,20 +18,24 @@ import { timezoneLabel } from "@/lib/timezones";
 
 export const metadata: Metadata = { title: "Dashboard · LockdIn" };
 
-export default function DashboardPage(): ReactElement {
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">): ReactElement {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /** Who's locked in now, this week's time and goals at a glance. */
-async function DashboardContent(): Promise<ReactElement> {
-  const { user, profile } = await requireProfile();
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<ReactElement> {
+  const [{ user, profile }, query] = await Promise.all([requireProfile(), searchParams]);
   const [goals, people, streak, weeklyTargetHours] = await Promise.all([
     listMyGoals(user.id),
-    listPeopleWithVisibleStatus(user.id),
+    listPeopleWithVisibleStatus(),
     getMyStreak(profile.timezone),
     getMyWeeklyTargetHours(user.id),
   ]);
@@ -39,6 +44,7 @@ async function DashboardContent(): Promise<ReactElement> {
 
   return (
     <AvatarProvider urls={avatars}>
+      <JoinBanner username={typeof query.join === "string" ? query.join : undefined} />
       <header className="flex items-center gap-3">
         <Avatar userId={user.id} displayName={profile.displayName} />
         <div>

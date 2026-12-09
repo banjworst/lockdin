@@ -8,12 +8,15 @@ import {
   WeeklyTargetForm,
 } from "@/components/settings/account-forms";
 import { AvatarUploader } from "@/components/settings/avatar-uploader";
+import { NotificationSettingsForm } from "@/components/settings/notification-settings-form";
 import { PushToggle } from "@/components/settings/push-toggle";
 import { AvatarProvider } from "@/components/ui/avatar";
 import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
 import { getMyWeeklyTargetHours } from "@/lib/progress/queries";
 import { listMyBlocks } from "@/lib/safety/queries";
+import { getNotificationSettings, listMutes } from "@/lib/notifications/queries";
+import { unmute } from "@/app/(app)/notifications/actions";
 import { InlineAction } from "@/components/ui/inline-action";
 import { unblockUser } from "@/app/(app)/safety/actions";
 
@@ -29,10 +32,12 @@ export default function SettingsPage(): ReactElement {
 
 async function SettingsContent(): Promise<ReactElement> {
   const { user, profile } = await requireProfile("/settings");
-  const [avatars, weeklyTargetHours, blocks] = await Promise.all([
+  const [avatars, weeklyTargetHours, blocks, notificationSettings, mutes] = await Promise.all([
     getAvatarUrls([user.id]),
     getMyWeeklyTargetHours(user.id),
     listMyBlocks(user.id),
+    getNotificationSettings(user.id),
+    listMutes(user.id),
   ]);
 
   return (
@@ -85,6 +90,23 @@ async function SettingsContent(): Promise<ReactElement> {
           Notifications
         </h2>
         <PushToggle />
+        <NotificationSettingsForm settings={notificationSettings} />
+        {mutes.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium">Muted Locked In alerts</h3>
+            <ul className="flex flex-col divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+              {mutes.map((person) => (
+                <li key={person.userId} className="flex items-center justify-between gap-3 p-3">
+                  <span className="min-w-0 truncate">
+                    {person.displayName ?? "Someone you no longer share a group with"}
+                    {person.username ? <span className="text-zinc-500"> @{person.username}</span> : null}
+                  </span>
+                  <InlineAction action={unmute} fields={{ userId: person.userId }} label="Unmute" pendingLabel="Unmuting…" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <section aria-labelledby="blocked-heading" className="flex flex-col gap-3">

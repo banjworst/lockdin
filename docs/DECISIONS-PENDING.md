@@ -196,3 +196,19 @@ Calls made while building (confirm or change):
     is your own feed: you, your group mates, and your friends, by the same rules as
     session history. People you blocked are left out of both. It's reached from the new
     navigation in step 8. Joins, streak milestones and other events aren't in the feed yet.
+37. **Notifications** (all need the person to have turned on push in Settings):
+    "Ben is Locked In" to group mates and friends (never the goal; at most once an hour per
+    person; replaces the last one rather than stacking; not sent if you're Locked In
+    yourself, muted them, or either of you blocked the other). Tapping it opens Home with a
+    "Ben is Locked In. Pick a goal and press Start above" note. Cheers notify the session's
+    owner (at most once per session per 10 minutes). A streak reminder goes out in the 8 PM
+    hour, local time, once a day, if today could break a streak. Each kind can be turned
+    off; quiet hours default to 10 PM-8 AM on your own clock. The 2-hour check-in ignores
+    quiet hours: it's about your own running timer.
+38. **Speed fixes found while testing:** Home's "Locked in now" read every profile in the
+    database and let row-level security filter them (about 400 ms each with ~4,000
+    profiles locally); the timer's goal picker did the same with every common goal. Both
+    now start from your own groups and connections (`my_status_people`,
+    `my_common_goals`). The e2e helpers also now close earlier tests' browser windows,
+    which had been piling up in each worker and causing the slow, flaky runs; the desktop
+    flows went from about 3.5 minutes to about 1.2.

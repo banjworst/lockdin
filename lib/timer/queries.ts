@@ -77,12 +77,8 @@ export async function listLoggableGoals(userId: string): Promise<{ goals: Loggab
   const supabase = await createClient();
   const [ownResult, commonResult, lastResult] = await Promise.all([
     supabase.from("goals").select("id, title").eq("user_id", userId).order("created_at", { ascending: false }),
-    supabase
-      .from("goals")
-      .select("id, title, groups!goals_group_id_fkey!inner(name, goal_mode)")
-      .not("group_id", "is", null)
-      .eq("groups.goal_mode", "common")
-      .order("created_at", { ascending: false }),
+    // The common goals of the user's groups in common mode (supabase/migrations/*_status_people.sql).
+    supabase.rpc("my_common_goals"),
     supabase
       .from("sessions")
       .select("goal_id")
@@ -104,7 +100,7 @@ export async function listLoggableGoals(userId: string): Promise<{ goals: Loggab
   return {
     goals: [
       ...ownResult.data.map((goal) => ({ id: goal.id, title: goal.title, groupName: null })),
-      ...commonResult.data.map((goal) => ({ id: goal.id, title: goal.title, groupName: goal.groups.name })),
+      ...commonResult.data.map((goal) => ({ id: goal.goal_id, title: goal.title, groupName: goal.group_name })),
     ],
     lastGoalId: lastResult.data?.goal_id ?? null,
   };
@@ -133,19 +129,14 @@ export interface StatusPerson {
 }
 
 /**
- * Everyone whose live status the viewer may see: group mates and friends, as profile
- * row-level security allows (it also shows people with a pending request to you, whose
- * status stays hidden until you accept, so they never show as Locked In).
+ * Everyone whose live status the viewer may see: group mates and accepted friends, found
+ * from the viewer's own groups and connections (supabase/migrations/*_status_people.sql).
  */
-export async function listPeopleWithVisibleStatus(userId: string): Promise<StatusPerson[]> {
+export async function listPeopleWithVisibleStatus(): Promise<StatusPerson[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, display_name, username")
-    .neq("id", userId)
-    .order("display_name");
+  const { data, error } = await supabase.rpc("my_status_people");
   if (error) {
     fail("Failed to load people", error);
   }
-  return data.map((row) => ({ userId: row.id, displayName: row.display_name, username: row.username }));
+  return data.map((row) => ({ userId: row.user_id, displayName: row.display_name, username: row.username }));
 }
