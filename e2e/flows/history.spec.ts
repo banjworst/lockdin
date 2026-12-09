@@ -54,8 +54,8 @@ test.describe("session history", () => {
 
     // Ben sees Ana's Security+ session on the group page, never her Diary.
     await ben.page.goto(groupPath);
-    const recent = ben.page.getByRole("region", { name: "Recent sessions" });
-    const shared = recent.getByRole("link", { name: /Ana · Security\+/ });
+    const recent = ben.page.getByRole("region", { name: "Activity" });
+    const shared = recent.getByRole("link", { name: /Logged 1h on Security\+/ });
     await expect(shared).toBeVisible();
     await expect(recent.getByText("Diary")).toHaveCount(0);
 

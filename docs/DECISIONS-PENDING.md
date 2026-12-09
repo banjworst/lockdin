@@ -190,3 +190,9 @@ Calls made while building (confirm or change):
 35. **Deploy order:** the reactions migration makes `sessions → profiles` ambiguous for
     PostgREST (through `reports`), so the session page's query now names its foreign key.
     Ship this migration and code together.
+36. **Activity feed:** finished sessions newest first (by end time), with any proof photo
+    you may see and cheers you can add in place. A group's page shows its latest five as
+    "Activity" (replacing "Recent sessions"), linking to all its sessions. `/activity`
+    is your own feed: you, your group mates, and your friends, by the same rules as
+    session history. People you blocked are left out of both. It's reached from the new
+    navigation in step 8. Joins, streak milestones and other events aren't in the feed yet.

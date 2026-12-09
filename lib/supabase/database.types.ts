@@ -454,6 +454,11 @@ isOneToOne: false
             "accept_group_invite":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"activity_feed":
+{ Args: { "p_before_ended_at"?: string,"p_before_id"?: string,"p_group_id"?: string,"p_limit"?: number }; Returns: {
+              "display_name": string,"duration_seconds": number,"ended_at": string,"goal_id": string,"goal_title": string,"group_name": string,"photo_path": string,"session_id": string,"started_at": string,"user_id": string,"username": string
+            }[]
+                           },
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },

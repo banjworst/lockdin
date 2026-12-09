@@ -8,7 +8,7 @@ import { CommonGoal } from "@/components/groups/common-goal";
 import { Leaderboard, type LeaderboardGoalOption } from "@/components/groups/leaderboard";
 import { MemberGoals } from "@/components/groups/member-goals";
 import { MemberList } from "@/components/groups/member-list";
-import { GroupRecentSessions } from "@/components/sessions/group-recent-sessions";
+import { GroupActivity } from "@/components/activity/group-activity";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { AvatarProvider } from "@/components/ui/avatar";
 import { InlineAction } from "@/components/ui/inline-action";
@@ -111,7 +111,7 @@ async function GroupContent({
         <MemberGoals groupId={group.id} members={group.members} currentUserId={user.id} />
       )}
 
-      <GroupRecentSessions groupId={group.id} currentUserId={user.id} timezone={profile.timezone} />
+      <GroupActivity groupId={group.id} viewerId={user.id} timezone={profile.timezone} />
 
       {isAdmin ? <AdminTools groupId={group.id} memberCount={group.members.length} /> : null}
 

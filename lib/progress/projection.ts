@@ -5,6 +5,8 @@
 // session moves the date a little rather than pulling it in by weeks. A running session counts
 // as it goes, so the date updates live.
 //
+import { localDay } from "@/lib/weeks/format";
+
 // Focus score logic (Phase 3) belongs in this folder too (CLAUDE.md: one tested module in /lib).
 
 const MS_PER_DAY = 86_400_000;
@@ -96,13 +98,7 @@ export function projectFinish(input: ProjectionInput): Projection {
 
 /** The YYYY-MM-DD date it is at `ms` in `timezone`. */
 export function calendarDate(ms: number, timezone: string): string {
-  // en-CA formats as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(ms));
+  return localDay(timezone, ms);
 }
 
 function dateToUtcMs(date: string): number {
