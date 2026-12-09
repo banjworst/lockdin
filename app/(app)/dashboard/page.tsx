@@ -4,6 +4,7 @@ import { Suspense, type ReactElement } from "react";
 import { GoalCard } from "@/components/goals/goal-card";
 import { StreakBadge } from "@/components/goals/streak-badge";
 import { JoinBanner } from "@/components/notifications/join-banner";
+import { RecapBanner } from "@/components/recap/recap-banner";
 import { WeeklyTotals } from "@/components/goals/weekly-totals";
 import { LiveStatusProvider } from "@/components/timer/live-status";
 import { LockedInNow } from "@/components/timer/locked-in-now";
@@ -13,6 +14,7 @@ import { requireProfile } from "@/lib/auth/session";
 import { getAvatarUrls } from "@/lib/avatars/queries";
 import { listMyGoals } from "@/lib/goals/queries";
 import { getMyStreak, getMyWeeklyTargetHours } from "@/lib/progress/queries";
+import { recapWeekToOfferNow } from "@/lib/recap/recap";
 import { listPeopleWithVisibleStatus, listStatuses } from "@/lib/timer/queries";
 import { timezoneLabel } from "@/lib/timezones";
 
@@ -55,6 +57,7 @@ async function DashboardContent({
         </div>
       </header>
       <StreakBadge streak={streak} />
+      <RecapBanner weeksAgo={recapWeekToOfferNow(profile.timezone)} />
       {/* Hidden until you have a group mate or friend whose status you can see. */}
       {people.length > 0 ? (
         <LiveStatusProvider initial={statuses}>

@@ -212,3 +212,10 @@ Calls made while building (confirm or change):
     `my_common_goals`). The e2e helpers also now close earlier tests' browser windows,
     which had been piling up in each worker and causing the slow, flaky runs; the desktop
     flows went from about 3.5 minutes to about 1.2.
+39. **Weekly recap** (decision P4, in-app only): `/recap` shows last week; `/recap?week=0`
+    shows this week so far. Home links to it on Sunday (this week so far) and Monday (last
+    week), on your own clock. Cards: time logged (with the change from the week before and
+    the weekly target), goals that got time, the top person in each of your groups (on the
+    group's own week), your streak (as of today), and where your goals with a target are
+    headed at today's pace. No push or email for it yet; a Monday push could come with
+    step 8's notification work if wanted.
